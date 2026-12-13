@@ -1,1 +1,65 @@
+name: Daily Okhtyrka banner
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: 'Europe/Kyiv'
+permissions:
+  contents: read
+concurrency:
+  group: okhtyrka-daily-banner
+  cancel-in-progress: false
+jobs:
+  banner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Generate daily PNG
+        run: |
+          python - <<'PY'
+          import base64, json, re
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from playwright.sync_api import sync_playwright
+          allowed = {'api.open-meteo.com','api.privatbank.ua','api.monobank.ua','bank.gov.ua','api.coingecko.com','services.swpc.noaa.gov'}
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page(timezone_id='Europe/Kyiv', locale='uk-UA')
+              def api(route):
+                  if urlsplit(route.request.url).hostname not in allowed:
+                      return route.abort()
+                  try:
+                      response = route.fetch(timeout=10000, max_redirects=0)
+                      route.fulfill(status=response.status, body=response.body(), headers={'content-type':'application/json','access-control-allow-origin':'*'})
+                  except Exception:
+                      route.abort()
+              page.route('https://**/*', api)
+              page.set_content(Path('index.html').read_text(encoding='utf-8'))
+              result = page.evaluate('generateDailyBanner()')
+              browser.close()
+          date = result['date']
+          assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', date)
+          out = Path('output')
+          out.mkdir(exist_ok=True)
+          png = base64.b64decode(result.pop('png').split(',',1)[1])
+          complete = result['complete'] and date.startswith('2026-12-')
+          name = f'Okhtyrka-{date}' + ('' if complete else '-PARTIAL') + '.png'
+          (out/name).write_bytes(png)
+          (out/'status.json').write_text(json.dumps(result,ensure_ascii=False,indent=2), encoding='utf-8')
+          PY
+      - name: Save banner artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: okhtyrka-banner
+          path: output/
+          retention-days: 7
+          if-no-files-found: error
 
