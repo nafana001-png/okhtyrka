@@ -5,12 +5,13 @@ on:
     - cron: '0 6 * * *'
       timezone: 'Europe/Kyiv'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: okhtyrka-daily-banner
   cancel-in-progress: false
 jobs:
   banner:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -25,7 +26,7 @@ jobs:
       - name: Generate daily PNG
         run: |
           python - <<'PY'
-          import base64, json, re
+          import base64, json, os, re
           from pathlib import Path
           from urllib.parse import urlsplit
           from playwright.sync_api import sync_playwright
@@ -50,10 +51,14 @@ jobs:
           out = Path('output')
           out.mkdir(exist_ok=True)
           png = base64.b64decode(result.pop('png').split(',',1)[1])
-          complete = result['complete'] and date.startswith('2026-12-')
+          assert png.startswith(b'\x89PNG\r\n\x1a\n')
+          calendar_ok = date.startswith('2026-12-')
+          complete = result['complete'] and calendar_ok
           name = f'Okhtyrka-{date}' + ('' if complete else '-PARTIAL') + '.png'
           (out/name).write_bytes(png)
-          (out/'status.json').write_text(json.dumps(result,ensure_ascii=False,indent=2), encoding='utf-8')
+          (out/'status.json').write_text(json.dumps(result | {'calendar_available':calendar_ok, 'complete':complete},ensure_ascii=False,indent=2), encoding='utf-8')
+          if not complete:
+              print('::warning::Incomplete banner')
           PY
       - name: Save banner artifact
         uses: actions/upload-artifact@v4
@@ -62,4 +67,37 @@ jobs:
           path: output/
           retention-days: 7
           if-no-files-found: error
-
+      - name: Prepare public banner
+        id: publish
+        run: |
+          python - <<'PY'
+          import json, os, shutil, re
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          status = json.loads(Path('output/status.json').read_text(encoding='utf-8'))
+          date = status['date']
+          assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', date)
+          if not status['complete']:
+              print('::warning::Incomplete banner: public files left unchanged.')
+          else:
+              src = Path(f'output/Okhtyrka-{date}.png')
+              archive = Path(f'archive/{date}.png')
+              archive.parent.mkdir(exist_ok=True)
+              shutil.copyfile(src, archive)
+              shutil.copyfile(src, 'banner-today.png')
+              meta = {'date':date, 'banner':'banner-today.png', 'archive':archive.as_posix(), 'sources':status['sources'], 'updated_at':datetime.now(ZoneInfo('Europe/Kyiv')).isoformat(), 'complete':True}
+              Path('latest.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
+                  f.write('ready=true\n')
+          PY
+      - name: Commit public banner
+        if: steps.publish.outputs.ready == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add banner-today.png latest.json archive/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Update daily Okhtyrka banner'
+          git push origin HEAD:main
+          
