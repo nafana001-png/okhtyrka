@@ -1,7 +1,10 @@
-name: Okhtyrka 7.0 Preview
+name: Okhtyrka 7.0 Daily
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+      timezone: 'Europe/Kyiv'
 
 permissions:
   contents: read
