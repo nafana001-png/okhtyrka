@@ -1,4 +1,4 @@
-name: Okhtyrka 7.0 Daily
+name: Okhtyrka 7.2 Daily
 
 on:
   workflow_dispatch:
@@ -7,7 +7,11 @@ on:
       timezone: 'Europe/Kyiv'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: okhtyrka-review
+  cancel-in-progress: false
 
 jobs:
   preview:
@@ -18,7 +22,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Unpack generator
-        run: unzip -o okhtyrka-v70.zip 'preview-v68/*'
+        run: |
+          archive=okhtyrka-v72-viewer.zip
+          if [ ! -f "$archive" ]; then
+            archive=ohtyrka-v72-viewer.zip
+          fi
+          unzip -o "$archive" 'preview-v68/*'
 
       - uses: actions/setup-python@v5
         with:
@@ -30,10 +39,10 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Test generator
-        run: python preview-v68/test_preview.py
-
-      - name: Test power schedule
-        run: python preview-v68/test_lapka.py
+        run: |
+          python preview-v68/test_preview.py
+          python preview-v68/test_lapka.py
+          python preview-v68/test_viewer.py
 
       - name: Generate banner
         env:
@@ -42,6 +51,21 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Okhtyrka-v70-banner
+          name: Okhtyrka-v72-banner
           path: preview-v68/output/
           retention-days: 14
+
+      - name: Update review page
+        run: python preview-v68/viewer.py review
+
+      - name: Save banner
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add review/banner.png review/latest.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Update daily review banner"
+          git pull --rebase origin main
+          git push origin HEAD:main
