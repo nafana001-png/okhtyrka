@@ -1,4 +1,4 @@
-name: Okhtyrka 6.8 Preview
+name: Okhtyrka 6.9 Preview
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Unpack generator
-        run: run: unzip -o okhtyrka-v69.zip 'preview-v68/*'
+        run: unzip -o okhtyrka-v69.zip 'preview-v68/*'
 
       - uses: actions/setup-python@v5
         with:
@@ -39,6 +39,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Okhtyrka-v68-banner
+          name: Okhtyrka-v69-banner
           path: preview-v68/output/
           retention-days: 14
