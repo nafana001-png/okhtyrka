@@ -1,0 +1,44 @@
+name: Okhtyrka 6.8 Preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack generator
+        run: unzip -o okhtyrka-v68.zip 'preview-v68/*'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install renderer
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+
+      - name: Test generator
+        run: python preview-v68/test_preview.py
+
+      - name: Test power schedule
+        run: python preview-v68/test_lapka.py
+
+      - name: Generate banner
+        env:
+          LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
+        run: python preview-v68/render.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Okhtyrka-v68-banner
+          path: preview-v68/output/
+          retention-days: 14
