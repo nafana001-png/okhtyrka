@@ -1,0 +1,25 @@
+{
+  "name": "Охтирка • Інформація дня",
+  "short_name": "Охтирка",
+  "id": "../review.html",
+  "start_url": "../review.html",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#0b1530",
+  "theme_color": "#0b1530",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
