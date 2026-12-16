@@ -1,4 +1,4 @@
-name: Okhtyrka 7.2 Daily
+name: Okhtyrka 7.3 Daily
 
 on:
   workflow_dispatch:
@@ -24,9 +24,9 @@ jobs:
 
       - name: Unpack generator
         run: |
-          archive=okhtyrka-v72-viewer.zip
+          archive=okhtyrka-v73.zip
           if [ ! -f "$archive" ]; then
-            archive=ohtyrka-v72-viewer.zip
+            archive=ohtyrka-v73.zip
           fi
           unzip -o "$archive" 'preview-v68/*'
 
@@ -60,6 +60,7 @@ jobs:
               digest != old
               or os.environ['EVENT'] == 'workflow_dispatch'
               or os.environ['CRON'] == '0 6 * * *'
+              or not Path('review/manifest.webmanifest').exists()
           )
 
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
@@ -90,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.changed == 'true'
         with:
-          name: Okhtyrka-v72-banner
+          name: Okhtyrka-v73-banner
           path: preview-v68/output/
           retention-days: 14
 
@@ -115,10 +116,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add review/banner.png review/latest.json review/power-hash.txt
+          git add review.html review/banner.png review/latest.json review/power-hash.txt review/app-icon.png review/app-icon-192.png review/manifest.webmanifest
           if git diff --cached --quiet; then
             exit 0
           fi
-          git commit -m "Update daily review banner"
+          git commit -m "Update Okhtyrka 7.3"
           git pull --rebase origin main
           git push origin HEAD:main
