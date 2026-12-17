@@ -1,4 +1,4 @@
-name: Okhtyrka 7.5 Daily
+name: Okhtyrka 8.3 Daily
 
 on:
   workflow_dispatch:
@@ -15,59 +15,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  preview:
+  daily:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        id: checkout
 
       - name: Unpack generator
-        run: |
-          archive=okhtyrka-v75.zip
-          if [ ! -f "$archive" ]; then
-            archive=ohtyrka-v75.zip
-          fi
-          unzip -o "$archive" 'preview-v68/*'
+        run: unzip -o okhtyrka-v83.zip 'preview-v68/*'
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Check power changes
+      - name: Check power and freshness
         id: check
         env:
           LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
           EVENT: ${{ github.event_name }}
           CRON: ${{ github.event.schedule }}
-        run: |
-          python - <<'PY'
-          import sys, os, json, hashlib
-          from pathlib import Path
-          sys.path.insert(0, 'preview-v68')
-          from lapka import fetch
-
-          data = fetch()
-          fields = ['date', 'mode', 'rows', 'totalMinutes']
-          current = {k: data[k] for k in fields}
-          digest = hashlib.sha256(
-              json.dumps(current, sort_keys=True).encode()
-          ).hexdigest()
-
-          state = Path('review/power-hash.txt')
-          old = state.read_text().strip() if state.exists() else ''
-          changed = (
-              digest != old
-              or os.environ['EVENT'] == 'workflow_dispatch'
-              or os.environ['CRON'] == '0 6 * * *'
-              or not Path('review/manifest.webmanifest').exists()
-          )
-
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f'changed={str(changed).lower()}\n')
-
-          print('UPDATE REQUIRED' if changed else 'NO CHANGES')
-          PY
+        run: python preview-v68/check_update.py
 
       - name: Install renderer
         if: steps.check.outputs.changed == 'true'
@@ -80,6 +48,7 @@ jobs:
         run: |
           python preview-v68/test_preview.py
           python preview-v68/test_lapka.py
+          python preview-v68/test_update.py
           python preview-v68/test_viewer.py
 
       - name: Generate banner
@@ -88,38 +57,42 @@ jobs:
           LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
         run: python preview-v68/render.py
 
-      - uses: actions/upload-artifact@v4
-        if: steps.check.outputs.changed == 'true'
-        with:
-          name: Okhtyrka-v75-banner
-          path: preview-v68/output/
-          retention-days: 14
-
-      - name: Update review page
+      - name: Validate and stage edition
+        id: stage
         if: steps.check.outputs.changed == 'true'
         run: |
           python preview-v68/viewer.py review
-          python - <<'PY'
-          import json, hashlib
-          from pathlib import Path
-          data = json.loads(Path('preview-v68/output/power.json').read_text())
-          fields = ['date', 'mode', 'rows', 'totalMinutes']
-          current = {k: data[k] for k in fields}
-          digest = hashlib.sha256(
-              json.dumps(current, sort_keys=True).encode()
-          ).hexdigest()
-          Path('review/power-hash.txt').write_text(digest)
-          PY
+          python preview-v68/check_update.py hash
 
-      - name: Save banner
-        if: steps.check.outputs.changed == 'true'
+      - name: Save edition and source status
+        if: always() && steps.checkout.outcome == 'success'
+        env:
+          CHECK: ${{ steps.check.outcome }}
+          CHANGED: ${{ steps.check.outputs.changed }}
+          STAGED: ${{ steps.stage.outcome }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add review.html review/banner.png review/latest.json review/power-hash.txt review/app-icon.png review/app-icon-192.png review/manifest.webmanifest
-          if git diff --cached --quiet; then
-            exit 0
+          set -e
+          mkdir -p review
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ok=false
+          if [ "$STAGED" = success ]; then
+            ok=true
+            git add review.html review/banner.png review/latest.json review/power-hash.txt review/app-icon.png review/app-icon-192.png review/manifest.webmanifest
+          elif [ "$CHECK" = success ] && [ "$CHANGED" = false ]; then
+            ok=true
+          else
+            git restore --worktree -- review review.html || true
           fi
-          git commit -m "Update Okhtyrka 7.5"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if [ -f preview-v68/health.py ]; then
+            python preview-v68/health.py "$ok"
+          else
+            python -c 'import json,datetime; from pathlib import Path; Path("review/health.json").write_text(json.dumps({"ok":False,"checkedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()}))'
+          fi
+          git add review/health.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update Okhtyrka 8.3 edition and status'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          if [ "$ok" != true ]; then exit 1; fi
