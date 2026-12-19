@@ -1,0 +1,38 @@
+name: Okhtyrka 8.4 candidate tests
+on:
+  push:
+    branches: ['development/v8.4']
+  pull_request:
+    branches: ['main']
+    paths: ['v84/**', '.github/workflows/v84-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare candidate
+        run: python v84/prepare.py
+      - name: Install renderer
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Test candidate (mocked sources; no publishing)
+        run: |
+          python preview-v68/test_preview.py
+          python preview-v68/test_lapka.py
+          python preview-v68/test_update.py
+          python preview-v68/test_viewer.py
+      - name: Save candidate demo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: okhtyrka-v84-demo
+          path: preview-v68/demo-preview.png
+          if-no-files-found: warn
