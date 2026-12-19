@@ -1,7 +1,10 @@
-name: Okhtyrka 8.3 Daily
+name: Okhtyrka Daily (guarded 8.4)
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['main']
+    paths: ['v84/header.png']
   schedule:
     - cron: '0 6 * * *'
       timezone: 'Europe/Kyiv'
@@ -22,18 +25,23 @@ jobs:
       - uses: actions/checkout@v4
         id: checkout
 
-      - name: Unpack generator
-        run: unzip -o okhtyrka-v83.zip 'preview-v68/*'
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Select stable generator or approved 8.4 header
+        run: |
+          if [ -f v84/header.png ]; then
+            python v84/prepare.py
+          else
+            unzip -o okhtyrka-v83.zip 'preview-v68/*'
+          fi
 
       - name: Check power and freshness
         id: check
         env:
           LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ github.event_name == 'push' && 'workflow_dispatch' || github.event_name }}
           CRON: ${{ github.event.schedule }}
         run: python preview-v68/check_update.py
 
@@ -91,7 +99,7 @@ jobs:
           fi
           git add review/health.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Update Okhtyrka 8.3 edition and status'
+            git commit -m 'Update Okhtyrka daily edition and status'
             git pull --rebase origin main
             git push origin HEAD:main
           fi
