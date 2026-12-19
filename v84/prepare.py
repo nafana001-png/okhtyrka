@@ -30,14 +30,13 @@ if header.exists():
     assert raw.startswith(b'\x89PNG\r\n\x1a\n') and raw[12:16]==b'IHDR'
     width=int.from_bytes(raw[16:20],'big'); height=int.from_bytes(raw[20:24],'big')
     assert width>=900 and 2.5<=width/height<=3.5, 'Expected wide approved header'
-    # Compact information-first header: 840 x 280 for the approved 3:1 artwork.
-    # Preserve every pixel of the original artwork and give data the full canvas width.
-    header_width=840
-    header_x=(1600-header_width)//2
-    header_extra=round(header_width*height/width)-207
+    # Full-width 1556 x 330 header; crop only lower scenery, not the lettering.
+    header_width=1556
+    header_x=22
+    header_extra=330-207
     s,n=re.subn(r'photo\.src="data:image/[^"]+";',lambda m:'photo.src="data:image/png;base64,'+base64.b64encode(raw).decode()+'";',s,count=1)
     assert n==1
-    header_draw=f"c.save();rect({header_x},18,{header_width},{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,{header_x},18,{header_width},{207+header_extra});c.restore();"
+    header_draw=f"c.save();rect({header_x},18,{header_width},{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,Math.min(photo.naturalHeight,photo.naturalWidth*{207+header_extra}/{header_width}),{header_x},18,{header_width},{207+header_extra});c.restore();"
 else:
     header_draw="""c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.28,w=sw-left;let crop=Math.min(sh,w*207/1556);c.drawImage(photo,left,(sh-crop)*.18,w,crop,22,18,1556,207)}let shade=c.createLinearGradient(0,18,0,225);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,207);c.restore();
 brandTitle84('Охтирка',64,103,false);brandTitle84('Інформація дня',153,63,true);"""
@@ -192,7 +191,108 @@ for old,new in [
   ]
 ]:
     s=replace(s,old,new)
-s=replace(s,'function draw(showWatermark=true){',"function outage84(v,x,y){c.save();c.font='800 36px JetBrainsMono, monospace';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffac3b';let w=c.measureText(v).width; c.translate(x,y);c.scale(Math.min(1.14,281/Math.max(w,1)),1);c.fillText(v,0,0);c.restore()}\n"+'function draw(showWatermark=true){')
+s=replace(s,'function draw(showWatermark=true){',"function outage84(v,x,y){c.save();c.font='800 44px JetBrainsMono, monospace';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffac3b';let w=c.measureText(v).width; c.translate(x,y);c.scale(Math.min(1.14,395/Math.max(w,1)),1);c.fillText(v,0,0);c.restore()}\n"+'function draw(showWatermark=true){')
+
+# Information-first: full-width electricity section, all 12 queues, no name-day panel.
+for old,new in [
+  [
+    "heights=Array.from({length:6},(_,i)=>Math.max(150,...[rows[i],rows[i+6]].map(r=>r.lines.length*40+(r.total?32:0)+20)))",
+    "heights=Array.from({length:4},(_,i)=>Math.max(140,...[rows[i],rows[i+4],rows[i+8]].map(r=>r.lines.length*48+(r.total?36:0)+24)))"
+  ],
+  [
+    "let mainH=Math.max(925,150+heights.reduce((a,b)=>a+b,0));",
+    "let mainH=150+heights.reduce((a,b)=>a+b,0),infoY=343+mainH+19,infoH=489;"
+  ],
+  [
+    ",474,32),fast=fullLines",
+    ",720,32),fast=fullLines"
+  ],
+  [
+    "474,26),holiday=fullLines",
+    "720,26),holiday=fullLines"
+  ],
+  [
+    "466,32),namesL=fullLines(ok&&val('names')?out('names'):'Іменини не підтверджено',450,33);let calH=Math.max(225,145+church.length*37+fast.length*31,114+holiday.length*37,114+namesL.length*38);let calY=343+mainH+19",
+    "720,32);let calH=Math.max(190,145+church.length*37+fast.length*31,114+holiday.length*37);let calY=infoY+infoH+19"
+  ],
+  [
+    "let lowY=1006,lowH=343+mainH-lowY,extra=Math.max(0,lowH-265);",
+    "let lowY=1006,lowH=265,extra=0;"
+  ],
+  [
+    "const mainPanels=[[22,343,765,420,cyan],[803,343,775,mainH,purple],[22,782,765,205,purple],[22,lowY,342,lowH,cyan],[380,lowY,407,lowH,purple]];",
+    "const mainPanels=[[22,343,1556,mainH,purple],[22,infoY,765,420,cyan],[803,infoY,765,205,purple],[803,infoY+224,342,265,cyan],[1161,infoY+224,407,265,purple]];"
+  ],
+  [
+    "let col=i>=6?1:0,row=i%6,y=441+heights.slice(0,row).reduce((a,b)=>a+b,0),x=823+col*378,h=heights[row]-5;rect(x,y,357,h,9)",
+    "let col=Math.floor(i/4),row=i%4,y=441+heights.slice(0,row).reduce((a,b)=>a+b,0),x=42+col*512,h=heights[row]-5;rect(x,y,492,h,9)"
+  ],
+  [
+    "panel(22,343,765,420,cyan,'Прогноз погоди в Охтирці',1,true);panel(803,343,775,mainH,purple,'Відключення світла',8,true);",
+    "panel(22,343,1556,mainH,purple,'Відключення світла',8,true);c.save();c.translate(0,infoY-343);panel(22,343,765,420,cyan,'Прогноз погоди в Охтирці',1,true);"
+  ],
+  [
+    "txt(demo?'ДЕМОНСТРАЦІЙНИЙ ГРАФІК':powerValid()?'Планові години без світла':'Графік не підтверджено',1190,424,25",
+    "c.restore();txt(demo?'ДЕМОНСТРАЦІЙНИЙ ГРАФІК':powerValid()?'Планові години без світла':'Графік не підтверджено',800,424,29"
+  ],
+  [
+    "let col=i>=6?1:0,row=i%6,y=441+heights.slice(0,row).reduce((a,b)=>a+b,0),x=823+col*378,h=heights[row]-5,r=rows[i];txt(q,x+32,y+24,32,'#83def0','center');",
+    "let col=Math.floor(i/4),row=i%4,y=441+heights.slice(0,row).reduce((a,b)=>a+b,0),x=42+col*512,h=heights[row]-5,r=rows[i];txt(q,x+42,y+28,38,'#83def0','center');"
+  ],
+  [
+    "outage84(v,x+67,y+24+j*40)",
+    "outage84(v,x+85,y+28+j*48)"
+  ],
+  [
+    "txt(v,x+67,y+24+j*40,29,white,'left',800,281)",
+    "txt(v,x+85,y+28+j*48,34,white,'left',800,395)"
+  ],
+  [
+    "txt('Разом: '+r.total,x+67,y+24+r.lines.length*40,26,'#e4edf9','left',700,281)",
+    "txt('Разом: '+r.total,x+85,y+28+r.lines.length*48,30,'#e4edf9','left',700,395)"
+  ],
+  [
+    "1190,343+mainH-30,21,'#e1ca89','center',700,735",
+    "800,343+mainH-30,25,'#e1ca89','center',700,1480"
+  ],
+  [
+    "panel(22,782,765,205,purple,'Курс валют',0,true);",
+    "c.save();c.translate(781,infoY-782);panel(22,782,765,205,purple,'Курс валют',0,true);"
+  ],
+  [
+    "panel(22,lowY,342,lowH,cyan,'Магнітні бурі',3,true);",
+    "c.restore();c.save();c.translate(781,infoY+224-lowY);panel(22,lowY,342,lowH,cyan,'Магнітні бурі',3,true);"
+  ],
+  [
+    "panel(22,calY,515,calH,cyan,'Церковний календар',4);panel(553,calY,513,calH,purple,'Свята та пам’ятні дати',9);panel(1082,calY,496,calH,cyan,'Іменини (добірка)',5);",
+    "c.restore();panel(22,calY,765,calH,cyan,'Церковний календар',4);panel(803,calY,775,calH,purple,'Свята та пам’ятні дати',9);"
+  ],
+  [
+    "280,calY+82,20",
+    "405,calY+82,22"
+  ],
+  [
+    "280,calY+116+i*37,32,white,'center',700,474",
+    "405,calY+116+i*37,32,white,'center',700,720"
+  ],
+  [
+    "280,calY+122+church.length*37+i*31,26,white,'center',700,474",
+    "405,calY+122+church.length*37+i*31,26,white,'center',700,720"
+  ],
+  [
+    "809,calY+110+i*37,32,white,'center',700,466",
+    "1190,calY+110+i*37,32,white,'center',700,720"
+  ],
+  [
+    "namesL.forEach((l,i)=>txt(l,1330,calY+110+i*38,33,white,'center',700,450));",
+    ""
+  ],
+  [
+    "Графік світла може змінюватися · Іменини — добірка",
+    "Графік світла може змінюватися"
+  ]
+]:
+    s=replace(s,old,new)
 
 p.write_text(s,encoding='utf-8')
 
@@ -225,7 +325,8 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
-      'larger orange outage times': "outage84.toString().includes('800 36px')&&outage84.toString().includes('#ffac3b')&&draw.toString().includes('r.lines.length*40')",
+      'larger orange outage times': "outage84.toString().includes('800 44px')&&outage84.toString().includes('#ffac3b')&&draw.toString().includes('r.lines.length*48')",
+      'full width power without name-day panel': "draw.toString().includes('panel(22,343,1556,mainH')&&!draw.toString().includes('Іменини (добірка)')&&draw.toString().includes('Math.floor(i/4)')",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
     })
 """+anchor)
