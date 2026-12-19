@@ -121,13 +121,19 @@ s=replace(s,"horY+176,120,19","horY+204,120,24")
 s=replace(s,"horY+185,17,gold","horY+216,20,gold")
 s=replace(s,"800,horY+223,21","800,horY+260,21")
 s=replace(s,"800,horY+252,19","800,horY+289,19")
-# Align outer information frames to a single 16 px gutter on the 1600 px canvas.
-# Horizontal columns already have a 16 px gutter. Queue cells are unchanged.
+# Compact vertical spacing: 8 px between outer panels, 16 px horizontally.
+# Preserve all text sizes, queue rows, and panel content.
 s=replace(s,'box(22,242,1556,82,purple)','box(22,241,1556,86,purple)')
-s=replace(s,'[22,782,765,205,purple]','[22,779,765,208,purple]')
-s=replace(s,'panel(22,782,765,205,purple,','panel(22,779,765,208,purple,')
-s=replace(s,'let lowY=1006,','let lowY=1003,')
-s=replace(s,'calY=343+mainH+19,wishY=calY+calH+19,horY=wishY+189;','calY=343+mainH+16,wishY=calY+calH+16,horY=wishY+186;')
+s=replace(s,'[22,782,765,205,purple]','[22,771,765,208,purple]')
+s=replace(s,'panel(22,782,765,205,purple,','panel(22,771,765,208,purple,')
+# Move the currency contents together with their frame.
+for old,new in [('405,857,20','405,849,20'),('337,883,23','337,875,23'),('609,883,23','609,875,23'),('y=919+i*44','y=911+i*44')]:
+    s=replace(s,old,new)
+s=replace(s,'let lowY=1006,','let lowY=987,')
+s=replace(s,'calY=343+mainH+19,wishY=calY+calH+19,horY=wishY+189;','calY=343+mainH+8,wishY=calY+calH+8,horY=wishY+178;')
+s=replace(s,'c.save();c.translate(0,-57);let day=', 'c.save();c.translate(0,-65);let day=')
+s=replace(s,'// Main practical panel backgrounds and queue cells first; watermark below all data.','c.translate(0,-8);\n// Main practical panel backgrounds and queue cells first; watermark below all data.')
+s=replace(s,'C.height=horY+306-57;','C.height=horY+306-73;')
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -149,7 +155,7 @@ p.write_text(s,encoding='utf-8')
 # Existing tests must continue to pass. Add year/wish/phase checks.
 p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
-s=replace(s,"C.width*343","C.width*(343-57)")
+s=replace(s,"C.width*343","C.width*(343-73)")
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'verified 19 December': "calendarFor('2026-12-19').holidays==='День адвокатури'&&calendarFor('2026-12-19').church.includes('Іллі Муромця')",
@@ -159,7 +165,7 @@ s=replace(s,anchor,"""    tests.update({
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')",
-      'uniform outer gutters': "draw.toString().includes('calY=343+mainH+16,wishY=calY+calH+16,horY=wishY+186')&&draw.toString().includes('box(22,241,1556,86,purple)')&&draw.toString().includes('let lowY=1003,')",
+      'compact vertical gutters': "draw.toString().includes('calY=343+mainH+8,wishY=calY+calH+8,horY=wishY+178')&&draw.toString().includes('let lowY=987,')&&draw.toString().includes('c.translate(0,-65)')",
       'compact header': "draw.toString().includes('rect(22,18,1556,150,24)')",
       'expanded lower panels': "draw.toString().includes('1556,170,purple')&&draw.toString().includes('1556,238,cyan')"
     })
