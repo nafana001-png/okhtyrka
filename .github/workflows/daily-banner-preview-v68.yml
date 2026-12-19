@@ -1,10 +1,10 @@
-name: Okhtyrka Daily 8.4 (original design)
+name: Okhtyrka Daily (guarded 8.4)
 
 on:
   workflow_dispatch:
   push:
     branches: ['main']
-    paths: ['v84/prepare.py', '.github/workflows/daily-banner-preview-v68.yml']
+    paths: ['v84/header.png']
   schedule:
     - cron: '0 6 * * *'
       timezone: 'Europe/Kyiv'
@@ -29,8 +29,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Prepare 8.4 with original design
-        run: python v84/prepare.py
+      - name: Select stable generator or approved 8.4 header
+        run: |
+          if [ -f v84/header.png ]; then
+            python v84/prepare.py
+          else
+            unzip -o okhtyrka-v83.zip 'preview-v68/*'
+          fi
 
       - name: Check power and freshness
         id: check
