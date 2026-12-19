@@ -295,6 +295,29 @@ for old,new in [
 ]:
     s=replace(s,old,new)
 
+
+# 8.5 compact layout: remove dead vertical space without reducing type sizes.
+# All 12 queues, variable text lengths, and source checks are retained.
+for old,new in [
+    ('Math.max(140,...[rows[i],rows[i+4],rows[i+8]]','Math.max(112,...[rows[i],rows[i+4],rows[i+8]]'),
+    ('infoY=343+mainH+19,infoH=489','infoY=343+mainH+8,infoH=420'),
+    ('calY=infoY+infoH+19,wishY=calY+calH+19,horY=wishY+169','calY=infoY+infoH+8,wishY=calY+calH+8,wishLines=fullLines(val("prediction"),1490,36.25),wishH=112+40*(wishLines.length-1),horY=wishY+wishH+8'),
+    ('Math.max(190,145+church.length*37+fast.length*31,114+holiday.length*37)','Math.max(165,120+church.length*37+fast.length*31,104+holiday.length*37)'),
+    ('let lowY=1006,lowH=265,extra=0;','let lowY=1006,lowH=207,extra=0;'),
+    ('[803,infoY+224,342,265,cyan],[1161,infoY+224,407,265,purple]','[803,infoY+213,342,207,cyan],[1161,infoY+213,407,207,purple]'),
+    ('infoY+224-lowY','infoY+213-lowY'),
+    ('lowY+110+extra*.18','lowY+88'),
+    ('lowY+164+extra*.31','lowY+130'),
+    ('lowY+203+extra*.41','lowY+163'),
+    ('lowY+229+extra*.41','lowY+188'),
+    ('lowY+91+extra*.12','lowY+82'),
+    ('lowY+136+extra*.24','lowY+114'),
+    ('lowY+181+extra*.36','lowY+147'),
+    ('lowY+218+extra*.47','lowY+178'),
+    ("panel(22,wishY,1556,150,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+87,1490,36.25,40,2,'center');","panel(22,wishY,1556,wishH,purple,'Побажання дня',2);wishLines.forEach((l,i)=>txt(l,800,wishY+85+i*40,36.25,white,'center',700,1490));")
+]:
+    s=replace(s,old,new)
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -328,7 +351,8 @@ s=replace(s,anchor,"""    tests.update({
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
       'larger orange outage times': "outage84.toString().includes('800 44px')&&outage84.toString().includes('#ffac3b')&&draw.toString().includes('r.lines.length*48')",
       'full width power without name-day panel': "draw.toString().includes('panel(22,343,1556,mainH')&&!draw.toString().includes('Іменини (добірка)')&&draw.toString().includes('Math.floor(i/4)')",
-      'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
+      'wish font +25 percent': "draw.toString().includes('36.25,white')",
+      'compact aligned information row': "draw.toString().includes('infoH=420')&&draw.toString().includes('infoY+213,342,207')&&draw.toString().includes('wishH=112+40*(wishLines.length-1)')"
     })
 """+anchor)
 p.write_text(s,encoding='utf-8')
