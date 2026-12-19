@@ -96,12 +96,106 @@ s=replace(s,'function calendarFor(date){',"function calendarFor(date){if(date===
 s=replace(s,"verifiedDays.has(val('date'))&&calendarAutoDate===val('date')","(verifiedDays.has(val('date'))||val('date')==='2026-12-19')&&calendarAutoDate===val('date')")
 s=replace(s,"return [o?(calendar2027[date]?","return [o?(date==='2026-12-19'?'Волинська єпархія ПЦУ · Указ №1121/2002':calendar2027[date]?")
 
+# Readability: expand rows and calendar to retain all content.
+for old,new in [
+  [
+    "Math.max(125,...[rows[i],rows[i+6]].map(r=>r.lines.length*25+(r.total?25:0)+12))",
+    "Math.max(150,...[rows[i],rows[i+6]].map(r=>r.lines.length*40+(r.total?32:0)+20))"
+  ],
+  [
+    "txt(q,x+32,y+18,25,cyan,'center')",
+    "txt(q,x+32,y+24,32,'#83def0','center')"
+  ],
+  [
+    "number(v,x+67,y+15+j*25,24,'left',281)",
+    "outage84(v,x+67,y+24+j*40)"
+  ],
+  [
+    "txt(v,x+67,y+15+j*25,24,white,'left',700,281)",
+    "txt(v,x+67,y+24+j*40,29,white,'left',800,281)"
+  ],
+  [
+    "txt('Разом: '+r.total,x+67,y+15+r.lines.length*25,20,'#bdc7d2','left',600,281)",
+    "txt('Разом: '+r.total,x+67,y+24+r.lines.length*40,26,'#e4edf9','left',700,281)"
+  ],
+  [
+    "c.globalAlpha=.05;c.drawImage(seal",
+    "c.globalAlpha=.035;c.drawImage(seal"
+  ],
+  [
+    "number(signed(val('t'+i)),x,570,47)",
+    "number(signed(val('t'+i)),x,570,56)"
+  ],
+  [
+    "txt(['08:00','14:00','20:00','23:00'][i],x,463,21,",
+    "txt(['08:00','14:00','20:00','23:00'][i],x,463,25,"
+  ],
+  [
+    "txt('Відч. '+signed(val('feel'+i)),x,615,26,",
+    "txt('Відч. '+signed(val('feel'+i)),x,615,30,"
+  ],
+  [
+    "+'%':'—'),x,647,24,cyan",
+    "+'%':'—'),x,647,27,cyan"
+  ],
+  [
+    "number(out(key+'1'),300,y,37);number(out(key+'2'),570,y,37)",
+    "number(out(key+'1'),300,y,43);number(out(key+'2'),570,y,43)"
+  ],
+  [
+    "txt('Купівля',337,883,23,",
+    "txt('Купівля',337,883,26,"
+  ],
+  [
+    "txt('Продаж',609,883,23,",
+    "txt('Продаж',609,883,26,"
+  ],
+  [
+    ",474,27),fast=fullLines",
+    ",474,32),fast=fullLines"
+  ],
+  [
+    "474,22),holiday=fullLines",
+    "474,26),holiday=fullLines"
+  ],
+  [
+    "466,27),namesL=fullLines",
+    "466,32),namesL=fullLines"
+  ],
+  [
+    "450,28);let calH",
+    "450,33);let calH"
+  ],
+  [
+    "135+church.length*30+fast.length*26,104+holiday.length*31,104+namesL.length*32",
+    "145+church.length*37+fast.length*31,114+holiday.length*37,114+namesL.length*38"
+  ],
+  [
+    "calY+116+i*30,27,white",
+    "calY+116+i*37,32,white"
+  ],
+  [
+    "calY+122+church.length*30+i*26,22,white",
+    "calY+122+church.length*37+i*31,26,white"
+  ],
+  [
+    "calY+105+i*31,27,white",
+    "calY+110+i*37,32,white"
+  ],
+  [
+    "calY+105+i*32,28,white",
+    "calY+110+i*38,33,white"
+  ]
+]:
+    s=replace(s,old,new)
+s=replace(s,'function draw(showWatermark=true){',"function outage84(v,x,y){c.save();c.font='800 36px JetBrainsMono, monospace';c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffac3b';let w=c.measureText(v).width; c.translate(x,y);c.scale(Math.min(1.14,281/Math.max(w,1)),1);c.fillText(v,0,0);c.restore()}\n"+'function draw(showWatermark=true){')
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
 for filename in ('viewer.py','check_update.py','test_viewer.py','test_update.py'):
     p=base/filename
-    s=p.read_text(encoding='utf-8').replace("'8.3'","'8.4'").replace('"8.3"','"8.4"')
+    s=p.read_text(encoding='utf-8').replace("'8.3'","'8.5'").replace('"8.3"','"8.5"')
     p.write_text(s,encoding='utf-8')
 
 # Provide a share action without sending anything to groups automatically.
@@ -112,6 +206,8 @@ s=replace(s,'let health=null;','let health=null,shareFile=null,shareGeneration=n
 s=replace(s,"$('save').hidden=bad;","$('save').hidden=bad;$('share').hidden=bad||!shareFile||shareGeneration!==current.generatedAt;")
 s=replace(s,"current=d;}const hr=","current=d;shareFile=null;shareGeneration=null;try{const b=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('PNG');return r.blob()});if(b.type==='image/png'){shareFile=new File([b],'Okhtyrka-'+d.date+'.png',{type:'image/png'});shareGeneration=d.generatedAt}}catch{} }const hr=")
 s=replace(s,"$('refresh').onclick=refresh;","""$('share').onclick=async()=>{display();if($('share').hidden||!shareFile)return;try{if(navigator.share&&navigator.canShare?.({files:[shareFile]}))await navigator.share({files:[shareFile],title:'Охтирка • Інформація дня'});else $('save').click()}catch(e){if(e.name!=='AbortError')$('notice').textContent='Не вдалося поділитися. Збережіть PNG.'}};$('refresh').onclick=refresh;""")
+for old,new in [["<button id=\"refresh\">↻ Оновити</button>","<button id=\"refresh\">↻ Оновити</button><button id=\"zoom\" aria-pressed=\"false\">🔍 Збільшити</button>"],["#banner{width:100%;height:auto;display:block;border-radius:7px}","#banner{width:100%;height:auto;display:block;border-radius:7px}#full.zoomed{overflow:auto;max-height:80vh;text-align:left;touch-action:pan-x pan-y}#full.zoomed #banner{width:180%;max-width:none}"],["$('refresh').onclick=refresh;","$('zoom').onclick=()=>{let z=$('full').classList.toggle('zoomed');$('zoom').textContent=z?'Зменшити':'🔍 Збільшити';$('zoom').setAttribute('aria-pressed',String(z))};$('full').addEventListener('click',e=>{if($('full').classList.contains('zoomed'))e.preventDefault()});$('refresh').onclick=refresh;"]]:
+    s=replace(s,old,new)
 p.write_text(s,encoding='utf-8')
 
 # Existing tests must continue to pass. Add year/wish/phase checks.
@@ -125,6 +221,7 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
+      'larger orange outage times': "outage84.toString().includes('800 36px')&&outage84.toString().includes('#ffac3b')&&draw.toString().includes('r.lines.length*40')",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
     })
 """+anchor)
