@@ -5,7 +5,8 @@ from datetime import date, timedelta
 
 ROOT=Path(__file__).resolve().parents[1]
 archive=ROOT/'okhtyrka-v83.zip'
-assert hashlib.sha256(archive.read_bytes()).hexdigest()  # Archive must exist.
+raw_archive=archive.read_bytes()
+assert hashlib.sha1(b'blob '+str(len(raw_archive)).encode()+b'\x00'+raw_archive).hexdigest()=='3a7d907349839d8adee99419b561b3ef56a6e8f0', 'Unexpected v8.3 archive'
 with zipfile.ZipFile(archive) as z:
     for n in z.namelist():
         p=Path(n)
@@ -22,19 +23,28 @@ s=p.read_text(encoding='utf-8')
 # Retain the existing embedded panorama as a safe fallback. A supplied approved
 # header image, if present, is embedded with its own lettering and no extra logo.
 header=ROOT/'v84'/'header.png'
+header_extra=0
 if header.exists():
     import base64
     raw=header.read_bytes()
-    assert raw.startswith(b'\x89PNG\r\n\x1a\n')
+    assert raw.startswith(b'\x89PNG\r\n\x1a\n') and raw[12:16]==b'IHDR'
+    width=int.from_bytes(raw[16:20],'big'); height=int.from_bytes(raw[20:24],'big')
+    assert width>=900 and 2.5<=width/height<=3.5, 'Expected wide approved header'
+    header_extra=round(1556*height/width)-207
     s,n=re.subn(r'photo\.src="data:image/[^"]+";',lambda m:'photo.src="data:image/png;base64,'+base64.b64encode(raw).decode()+'";',s,count=1)
     assert n==1
-    header_draw="c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,22,18,1556,207);c.restore();"
+    header_draw=f"c.save();rect(22,18,1556,{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,22,18,1556,{207+header_extra});c.restore();"
 else:
-    header_draw="""c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.23,w=sw-left;let crop=Math.min(sh,w*207/1556);c.drawImage(photo,left,(sh-crop)*.32,w,crop,22,18,1556,207)}let shade=c.createLinearGradient(0,18,0,225);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,207);c.restore();
+    header_draw="""c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.28,w=sw-left;let crop=Math.min(sh,w*207/1556);c.drawImage(photo,left,(sh-crop)*.18,w,crop,22,18,1556,207)}let shade=c.createLinearGradient(0,18,0,225);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,207);c.restore();
 brandTitle84('Охтирка',64,103,false);brandTitle84('Інформація дня',153,63,true);"""
 start=s.index("c.save();rect(22,18,1556,207,24);")
 end=s.index("if(demo||!coreReady())txt(",start)
 s=s[:start]+header_draw+s[end:]
+if header_extra:
+    s=replace(s,'C.height=horY+269;','C.height=horY+269+'+str(header_extra)+';')
+    s=replace(s,',800,201,18,',',800,'+str(201+header_extra)+',18,')
+    s=replace(s,"let day=val('date')?", "c.save();c.translate(0,"+str(header_extra)+");let day=val('date')?")
+    s=replace(s,"1530);\n}\nconst weatherIds=", "1530);c.restore();\n}\nconst weatherIds=")
 brand="""function brandTitle84(label,y,size,silver){c.save();c.font='italic 700 '+size+'px Georgia, serif';c.textAlign='center';c.textBaseline='middle';let g=c.createLinearGradient(0,y-size*.55,0,y+size*.55);for(const [pos,col] of (silver?[[0,'#ffffff'],[.38,'#d7deee'],[.5,'#818b9a'],[.68,'#f4f8ff'],[1,'#aeb8c8']]:[[0,'#fff2b0'],[.3,'#ffe09b'],[.47,'#a96b13'],[.63,'#ffdb70'],[1,'#b56b14']]))g.addColorStop(pos,col);c.shadowColor='#000b';c.shadowBlur=12;c.shadowOffsetY=4;c.lineWidth=3;c.strokeStyle=silver?'#566071':'#805000';for(let i=7;i>0;i--){c.fillStyle=silver?'#404957':'#603409';c.fillText(label,800,y+i,1050)}c.strokeText(label,800,y,1050);c.fillStyle=g;c.fillText(label,800,y,1050);c.restore()}
 """
 s=replace(s,'function draw(showWatermark=true){',brand+'function draw(showWatermark=true){')
@@ -101,7 +111,9 @@ anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       '365 distinct wishes': "new Set(Array.from({length:365},(_,i)=>wish84(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10)))).size===365",
       'moon covers 2027': "Array.from({length:365},(_,i)=>moonFor(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10))).every(Boolean)",
-      '49 primary phases': "moon84.length===50",
+      '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
+      'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
+      'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
     })
 """+anchor)

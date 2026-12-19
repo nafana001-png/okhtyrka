@@ -36,3 +36,20 @@ jobs:
           name: okhtyrka-v84-demo
           path: preview-v68/demo-preview.png
           if-no-files-found: warn
+
+      - name: Render current edition with actual sources (trusted branch only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/development/v8.4'
+        env:
+          LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
+        run: |
+          python preview-v68/render.py
+          python preview-v68/viewer.py review-v84
+      - name: Save current edition for review (not published)
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/development/v8.4'
+        uses: actions/upload-artifact@v4
+        with:
+          name: okhtyrka-v84-live-review
+          path: |
+            preview-v68/output/
+            review-v84/
+          if-no-files-found: warn
