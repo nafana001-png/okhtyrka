@@ -99,7 +99,7 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
-      'original header preserved': """draw.toString().includes("brandTitle('Охтирка',22,64,1556,110)")&&draw.toString().includes("brandTitle('Інформація дня',22,149,1556,68)")""",
+      'original header preserved': '''draw.toString().includes("brandTitle('Охтирка',22,64,1556,110)")&&draw.toString().includes("brandTitle('Інформація дня',22,149,1556,68)")''',
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
     })
 """+anchor)
