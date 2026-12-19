@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['main']
-    paths: ['v84/header.png']
+    paths: ['v84/header.png', 'v84/prepare.py', '.github/workflows/daily-banner-preview-v68.yml']
   schedule:
     - cron: '0 6 * * *'
       timezone: 'Europe/Kyiv'

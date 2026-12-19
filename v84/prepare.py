@@ -30,10 +30,13 @@ if header.exists():
     assert raw.startswith(b'\x89PNG\r\n\x1a\n') and raw[12:16]==b'IHDR'
     width=int.from_bytes(raw[16:20],'big'); height=int.from_bytes(raw[20:24],'big')
     assert width>=900 and 2.5<=width/height<=3.5, 'Expected wide approved header'
-    header_extra=round(1556*height/width)-207
+    # Compact header: preserve original artwork, shrink by 25%, keep all data at full width.
+    header_width=1167
+    header_x=(1600-header_width)//2
+    header_extra=round(header_width*height/width)-207
     s,n=re.subn(r'photo\.src="data:image/[^"]+";',lambda m:'photo.src="data:image/png;base64,'+base64.b64encode(raw).decode()+'";',s,count=1)
     assert n==1
-    header_draw=f"c.save();rect(22,18,1556,{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,22,18,1556,{207+header_extra});c.restore();"
+    header_draw=f"c.save();rect({header_x},18,{header_width},{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,{header_x},18,{header_width},{207+header_extra});c.restore();"
 else:
     header_draw="""c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.28,w=sw-left;let crop=Math.min(sh,w*207/1556);c.drawImage(photo,left,(sh-crop)*.18,w,crop,22,18,1556,207)}let shade=c.createLinearGradient(0,18,0,225);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,207);c.restore();
 brandTitle84('Охтирка',64,103,false);brandTitle84('Інформація дня',153,63,true);"""
