@@ -37,6 +37,17 @@ jobs:
           path: preview-v68/demo-preview.png
           if-no-files-found: warn
 
+      - name: Exercise wide header layout with synthetic test image
+        if: ${{ hashFiles('v84/header.png') == '' }}
+        run: |
+          set -e
+          trap 'rm -f v84/header.png' EXIT
+          python v84/test_header_fixture.py
+          python v84/prepare.py
+          python preview-v68/test_preview.py
+          rm v84/header.png
+          python v84/prepare.py
+
       - name: Render current edition with actual sources (trusted branch only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/development/v8.4'
         env:

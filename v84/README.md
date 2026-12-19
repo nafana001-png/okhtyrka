@@ -7,3 +7,5 @@ The existing panorama is a fallback until the approved image is added as v84/hea
 Do not activate this version until candidate tests pass, the actual header and live output are visually checked, and the production workflow is deliberately switched. No change to main or current public banner is made by the candidate workflow.
 
 The approved header is supported at its original ~3:1 aspect ratio (not stretched); the candidate accepts v84/header.png and validates its dimensions. Trusted-branch push additionally runs a current-data render and stages it locally as an artifact. Never post to groups or overwrite the live site from this candidate workflow.
+
+Production deployment is guarded by the presence of the approved v84/header.png on main. Without it the existing 8.3 generator remains active. The daily workflow runs all checks and stages only a verified current-day image. Uploading the approved header to main triggers the same guarded workflow. The synthetic header fixture is for CI only and must never be committed or published.

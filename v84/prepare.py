@@ -86,6 +86,16 @@ phase_js='const moon84='+json.dumps(events)+';\n'+"""function moonFor(date){if(!
 """
 s=replace(s,'function moonFor(', 'function moonFor83(')
 s=replace(s,'function loadCalendarAstro(){',phase_js+'function loadCalendarAstro(){')
+
+# Independently checked daily record, not a blanket verification of the year.
+# https://orthodox.vinnica.ua/news/19-hrudnya-2026-roku
+# https://pravoslaviavolyni.org.ua/kalendar/2026/12/
+# https://www.president.gov.ua/documents/11212002-848
+# https://kolosviat.com/kalendar/19-hrudnia/
+s=replace(s,'function calendarFor(date){',"function calendarFor(date){if(date==='2026-12-19')return {church:'Субота перед Різдвом. Мч. Воніфатія та прп. Іллі Муромця',fast:'Різдвяний піст',holidays:'День адвокатури',names:'Ілля, Воніфатій, Тимофій, Григорій, Пров'};")
+s=replace(s,"verifiedDays.has(val('date'))&&calendarAutoDate===val('date')","(verifiedDays.has(val('date'))||val('date')==='2026-12-19')&&calendarAutoDate===val('date')")
+s=replace(s,"return [o?(calendar2027[date]?","return [o?(date==='2026-12-19'?'Волинська єпархія ПЦУ · Указ №1121/2002':calendar2027[date]?")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -109,6 +119,7 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
+      'verified 19 December': "calendarFor('2026-12-19').holidays==='День адвокатури'&&calendarFor('2026-12-19').church.includes('Іллі Муромця')",
       '365 distinct wishes': "new Set(Array.from({length:365},(_,i)=>wish84(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10)))).size===365",
       'moon covers 2027': "Array.from({length:365},(_,i)=>moonFor(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10))).every(Boolean)",
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
