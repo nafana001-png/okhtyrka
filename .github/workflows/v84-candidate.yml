@@ -1,7 +1,7 @@
-name: Okhtyrka 8.4 candidate tests
+name: Okhtyrka readability candidate tests
 on:
   push:
-    branches: ['development/v8.4']
+    branches: ['development/v8.4', 'development/v8.5-readability']
   pull_request:
     branches: ['main']
     paths: ['v84/**', '.github/workflows/v84-candidate.yml']

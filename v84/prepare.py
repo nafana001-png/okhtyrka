@@ -70,6 +70,10 @@ s=replace(s,'function calendarFor(date){',"function calendarFor(date){if(date===
 s=replace(s,"verifiedDays.has(val('date'))&&calendarAutoDate===val('date')","(verifiedDays.has(val('date'))||val('date')==='2026-12-19')&&calendarAutoDate===val('date')")
 s=replace(s,"return [o?(calendar2027[date]?","return [o?(date==='2026-12-19'?'Волинська єпархія ПЦУ · Указ №1121/2002':calendar2027[date]?")
 
+# v8.5 readability: preserve all data and the original header; dynamically expand queue rows.
+for old,new in [["Math.max(125,...[rows[i],rows[i+6]].map(r=>r.lines.length*25+(r.total?25:0)+12))","Math.max(142,...[rows[i],rows[i+6]].map(r=>r.lines.length*32+(r.total?30:0)+18))"],["txt(q,x+32,y+18,25,cyan,'center')","txt(q,x+32,y+21,30,'#83def0','center')"],["number(v,x+67,y+15+j*25,24,'left',281)","number(v,x+67,y+18+j*32,30,'left',281)"],["txt(v,x+67,y+15+j*25,24,white,'left',700,281)","txt(v,x+67,y+18+j*32,28,white,'left',700,281)"],["txt('Разом: '+r.total,x+67,y+15+r.lines.length*25,20,'#bdc7d2','left',600,281)","txt('Разом: '+r.total,x+67,y+18+r.lines.length*32,24,'#e4edf9','left',700,281)"],["c.globalAlpha=.05;c.drawImage(seal","c.globalAlpha=.035;c.drawImage(seal"],["number(signed(val('t'+i)),x,570,47)","number(signed(val('t'+i)),x,570,52)"],["number(out(key+'1'),300,y,37);number(out(key+'2'),570,y,37)","number(out(key+'1'),300,y,40);number(out(key+'2'),570,y,40)"]]:
+    s=replace(s,old,new)
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -100,6 +104,8 @@ s=replace(s,anchor,"""    tests.update({
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
       'original header preserved': '''draw.toString().includes("brandTitle('Охтирка',22,64,1556,110)")&&draw.toString().includes("brandTitle('Інформація дня',22,149,1556,68)")''',
+      'readable queue times': "draw.toString().includes('y+18+j*32,30')&&draw.toString().includes('r.lines.length*32')",
+      'subtle watermark': "draw.toString().includes('c.globalAlpha=.035')",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
     })
 """+anchor)
