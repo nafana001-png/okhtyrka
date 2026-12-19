@@ -121,6 +121,13 @@ s=replace(s,"horY+176,120,19","horY+204,120,24")
 s=replace(s,"horY+185,17,gold","horY+216,20,gold")
 s=replace(s,"800,horY+223,21","800,horY+260,21")
 s=replace(s,"800,horY+252,19","800,horY+289,19")
+# Align outer information frames to a single 16 px gutter on the 1600 px canvas.
+# Horizontal columns already have a 16 px gutter. Queue cells are unchanged.
+s=replace(s,'box(22,242,1556,82,purple)','box(22,241,1556,86,purple)')
+s=replace(s,'[22,782,765,205,purple]','[22,779,765,208,purple]')
+s=replace(s,'panel(22,782,765,205,purple,','panel(22,779,765,208,purple,')
+s=replace(s,'let lowY=1006,','let lowY=1003,')
+s=replace(s,'calY=343+mainH+19,wishY=calY+calH+19,horY=wishY+189;','calY=343+mainH+16,wishY=calY+calH+16,horY=wishY+186;')
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -152,6 +159,7 @@ s=replace(s,anchor,"""    tests.update({
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
       'wish font +25 percent': "draw.toString().includes('36.25,40,2')",
+      'uniform outer gutters': "draw.toString().includes('calY=343+mainH+16,wishY=calY+calH+16,horY=wishY+186')&&draw.toString().includes('box(22,241,1556,86,purple)')&&draw.toString().includes('let lowY=1003,')",
       'compact header': "draw.toString().includes('rect(22,18,1556,150,24)')",
       'expanded lower panels': "draw.toString().includes('1556,170,purple')&&draw.toString().includes('1556,238,cyan')"
     })
