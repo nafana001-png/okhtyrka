@@ -30,8 +30,9 @@ if header.exists():
     assert raw.startswith(b'\x89PNG\r\n\x1a\n') and raw[12:16]==b'IHDR'
     width=int.from_bytes(raw[16:20],'big'); height=int.from_bytes(raw[20:24],'big')
     assert width>=900 and 2.5<=width/height<=3.5, 'Expected wide approved header'
-    # Compact header: preserve original artwork, shrink by 25%, keep all data at full width.
-    header_width=1167
+    # Compact information-first header: 840 x 280 for the approved 3:1 artwork.
+    # Preserve every pixel of the original artwork and give data the full canvas width.
+    header_width=840
     header_x=(1600-header_width)//2
     header_extra=round(header_width*height/width)-207
     s,n=re.subn(r'photo\.src="data:image/[^"]+";',lambda m:'photo.src="data:image/png;base64,'+base64.b64encode(raw).decode()+'";',s,count=1)
