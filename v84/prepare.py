@@ -23,20 +23,34 @@ s=p.read_text(encoding='utf-8')
 # Retain the existing embedded panorama as a safe fallback. A supplied approved
 # header image, if present, is embedded with its own lettering and no extra logo.
 header=ROOT/'v84'/'header.png'
-header_extra=0
+header_extra=-57
 if header.exists():
     import base64
     raw=header.read_bytes()
     assert raw.startswith(b'\x89PNG\r\n\x1a\n') and raw[12:16]==b'IHDR'
     width=int.from_bytes(raw[16:20],'big'); height=int.from_bytes(raw[20:24],'big')
     assert width>=900 and 2.5<=width/height<=3.5, 'Expected wide approved header'
-    header_extra=round(1556*height/width)-207
+    header_extra=-57  # 150 px compact panorama; maintain aspect in separate artwork tiles
     s,n=re.subn(r'photo\.src="data:image/[^"]+";',lambda m:'photo.src="data:image/png;base64,'+base64.b64encode(raw).decode()+'";',s,count=1)
     assert n==1
-    header_draw=f"c.save();rect(22,18,1556,{207+header_extra},24);c.clip();if(photo.naturalWidth)c.drawImage(photo,0,0,photo.naturalWidth,photo.naturalHeight,22,18,1556,{207+header_extra});c.restore();"
+    header_draw="""c.save();rect(22,18,1556,150,24);c.clip();
+if(photo.naturalWidth){
+  let w=photo.naturalWidth,h=photo.naturalHeight;
+  c.drawImage(photo,0,h*.62,w,h*.32,22,18,1556,150);
+  c.fillStyle='#07132755';c.fillRect(22,18,1556,150);
+  const tile=(sx,sy,sw,sh,x,width,fl,fr)=>{
+    const off=document.createElement('canvas');off.width=width;off.height=150;
+    const ctx=off.getContext('2d');ctx.drawImage(photo,sx*w,sy*h,sw*w,sh*h,0,0,width,150);
+    ctx.globalCompositeOperation='destination-in';const g=ctx.createLinearGradient(0,0,width,0);
+    g.addColorStop(0,fl?'#0000':'#000');if(fl)g.addColorStop(fl/width,'#000');if(fr)g.addColorStop(1-fr/width,'#000');g.addColorStop(1,fr?'#0000':'#000');ctx.fillStyle=g;ctx.fillRect(0,0,width,150);c.drawImage(off,x,18);
+  };
+  tile(0,0,.225,.87,22,240,0,45);
+  tile(.225,0,.60,.57,450,700,60,60);
+  tile(.79,.38,.21,.54,1288,290,45,0);
+}c.restore();"""
 else:
-    header_draw="""c.save();rect(22,18,1556,207,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.28,w=sw-left;let crop=Math.min(sh,w*207/1556);c.drawImage(photo,left,(sh-crop)*.18,w,crop,22,18,1556,207)}let shade=c.createLinearGradient(0,18,0,225);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,207);c.restore();
-brandTitle84('Охтирка',64,103,false);brandTitle84('Інформація дня',153,63,true);"""
+    header_draw="""c.save();rect(22,18,1556,150,24);c.clip();if(photo.naturalWidth){let sw=photo.naturalWidth,sh=photo.naturalHeight;let left=sw*.28,w=sw-left;let crop=Math.min(sh,w*150/1556);c.drawImage(photo,left,(sh-crop)*.18,w,crop,22,18,1556,150)}let shade=c.createLinearGradient(0,18,0,168);shade.addColorStop(0,'#06102770');shade.addColorStop(.64,'#07152c10');shade.addColorStop(1,'#07132c90');c.fillStyle=shade;c.fillRect(22,18,1556,150);c.restore();
+brandTitle84('Охтирка',57,79,false);brandTitle84('Інформація дня',123,48,true);"""
 start=s.index("c.save();rect(22,18,1556,207,24);")
 end=s.index("if(demo||!coreReady())txt(",start)
 s=s[:start]+header_draw+s[end:]
@@ -59,8 +73,8 @@ assert len(wishes)==len(set(wishes))==365
 wish_js='const wishes84='+json.dumps(wishes,ensure_ascii=False)+';\nfunction wish84(date){let t=Date.parse(date+"T00:00:00Z"),year=Number(date.slice(0,4));if(!Number.isFinite(t))return wishes84[0];let i=Math.floor((t-Date.UTC(year,0,1))/86400000);return wishes84[(i*137)%365]||wishes84[0]}\n'
 s=replace(s,'function entertainment(){',wish_js+'function entertainment(){')
 s=replace(s,"$('prediction').value=lines[seed%lines.length];","$('prediction').value=wish84(val('date'));")
-s=replace(s,'horY=wishY+131;','horY=wishY+169;')
-s=replace(s,"panel(22,wishY,1556,112,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+82,1490,29,30,1,'center');","panel(22,wishY,1556,150,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+87,1490,36.25,40,2,'center');")
+s=replace(s,'horY=wishY+131;','horY=wishY+189;')
+s=replace(s,"panel(22,wishY,1556,112,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+82,1490,29,30,1,'center');","panel(22,wishY,1556,170,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+103,1490,36.25,40,2,'center');")
 # USNO 2027 primary phase instants, UTC, verified against USNO year API.
 # https://aa.usno.navy.mil/api/moon/phases/year?year=2027
 months=[
@@ -96,6 +110,17 @@ s=replace(s,'function calendarFor(date){',"function calendarFor(date){if(date===
 s=replace(s,"verifiedDays.has(val('date'))&&calendarAutoDate===val('date')","(verifiedDays.has(val('date'))||val('date')==='2026-12-19')&&calendarAutoDate===val('date')")
 s=replace(s,"return [o?(calendar2027[date]?","return [o?(date==='2026-12-19'?'Волинська єпархія ПЦУ · Указ №1121/2002':calendar2027[date]?")
 
+# Enlarge entertainment block without changing practical data or queue cells.
+s=replace(s,'C.height=horY+269+-57;','C.height=horY+306-57;')
+s=replace(s,"panel(22,horY,1556,201,cyan,","panel(22,horY,1556,238,cyan,")
+s=replace(s,'horY+186','horY+223')
+s=replace(s,"horY+86,31,white","horY+93,37,white")
+s=replace(s,"horY+117,20,white","horY+132,22,white")
+s=replace(s,"x,horY+153);","x,horY+175);")
+s=replace(s,"horY+176,120,19","horY+204,120,24")
+s=replace(s,"horY+185,17,gold","horY+216,20,gold")
+s=replace(s,"800,horY+223,21","800,horY+260,21")
+s=replace(s,"800,horY+252,19","800,horY+289,19")
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -117,6 +142,7 @@ p.write_text(s,encoding='utf-8')
 # Existing tests must continue to pass. Add year/wish/phase checks.
 p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
+s=replace(s,"C.width*343","C.width*(343-57)")
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'verified 19 December': "calendarFor('2026-12-19').holidays==='День адвокатури'&&calendarFor('2026-12-19').church.includes('Іллі Муромця')",
@@ -125,7 +151,9 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
-      'wish font +25 percent': "draw.toString().includes('36.25,40,2')"
+      'wish font +25 percent': "draw.toString().includes('36.25,40,2')",
+      'compact header': "draw.toString().includes('rect(22,18,1556,150,24)')",
+      'expanded lower panels': "draw.toString().includes('1556,170,purple')&&draw.toString().includes('1556,238,cyan')"
     })
 """+anchor)
 p.write_text(s,encoding='utf-8')
