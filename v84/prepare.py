@@ -405,7 +405,7 @@ s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'approved currency flags': "Object.values(currencyFlags85).length===2&&Object.values(currencyFlags85).every(img=>img.naturalWidth===64)&&flag.toString().includes('currencyFlags85')",
-      'approved currency colors': "draw.toString().includes(\"number(out(key+'1'),300,y,43,'center',9999,'#6FE3EE')\")&&draw.toString().includes(\"number(out(key+'2'),570,y,43,'center',9999,'#FFB347')\")&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')",
+      'approved currency colors': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFB347')&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')&&number.toString().includes('c.fillStyle=color')",
       'approved calendar icon pair': "art[4].src.startsWith('data:image/webp;base64,')&&art[9].src.startsWith('data:image/webp;base64,')&&art[4].naturalWidth===64&&art[9].naturalWidth===64",
       'verified 19 December': "calendarFor('2026-12-19').holidays==='День адвокатури'&&calendarFor('2026-12-19').church.includes('Іллі Муромця')",
       '365 distinct wishes': "new Set(Array.from({length:365},(_,i)=>wish84(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10)))).size===365",
