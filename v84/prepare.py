@@ -617,11 +617,81 @@ print('PASS published bank history survives fresh runner and rejects invalid sna
 '''
 p.write_text(s,encoding='utf-8')
 
+# Midnight-safe degraded edition: never relax the electricity-source validation.
+p=base/'check_update.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"        Path('review/power-hash.txt').write_text(digest(json.loads((Path(__file__).parent/'output/power.json').read_text())))",r'''        power_file=Path(__file__).parent/'output/power.json'
+        Path('review/power-hash.txt').write_text(digest(json.loads(power_file.read_text())) if power_file.exists() else 'unavailable')''')
+s=replace(s,"        data=fetch(); now=datetime.now(ZoneInfo('Europe/Kyiv')); state=Path('review/power-hash.txt'); latest=Path('review/latest.json')",r'''        try:
+            power_digest=digest(fetch())
+        except Exception as e:
+            power_digest='unavailable'
+            print('POWER CHECK UNAVAILABLE:',type(e).__name__)
+        now=datetime.now(ZoneInfo('Europe/Kyiv')); state=Path('review/power-hash.txt'); latest=Path('review/latest.json')''')
+s=replace(s,'needs_render(digest(data),old,meta,now,','needs_render(power_digest,old,meta,now,')
+p.write_text(s,encoding='utf-8')
+
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"function coreReady(){return !demo&&autoMode&&!edited&&checkedSources.has('weather')&&checkedSources.has('currency')&&checkedSources.has('kp')&&weatherIds.every(id=>!!val(id))&&currencyIds.every(id=>!!val(id))&&powerValid()&&!!val('kp')}","function otherSourcesReady85(){return !demo&&autoMode&&!edited&&checkedSources.has('weather')&&checkedSources.has('currency')&&checkedSources.has('kp')&&weatherIds.every(id=>!!val(id))&&currencyIds.every(id=>!!val(id))&&!!val('kp')}function coreReady(){return otherSourcesReady85()&&powerValid()}")
+s=replace(s,"powerVerified:powerValid(),calendarReviewed:calValid()","powerVerified:powerValid(),otherSourcesReady:otherSourcesReady85(),powerOmitted:!powerValid()&&powerPresentation().every(r=>r.lines.length===1&&r.lines[0]==='—'&&!r.total),calendarReviewed:calValid()")
+old="'ОСНОВНІ ДАНІ НЕ ПІДТВЕРДЖЕНО • НЕ ПУБЛІКУВАТИ'"
+assert s.count(old)==2, 'Expected header and footer source warnings'
+s=s.replace(old,"(otherSourcesReady85()&&!powerValid()?'ГРАФІК СВІТЛА НЕ ПІДТВЕРДЖЕНО • НЕ ВИКОРИСТОВУВАТИ ДЛЯ ПЛАНУВАННЯ':"+old+")")
+p.write_text(s,encoding='utf-8')
+
+p=base/'render.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"if 'power' in review: (out/'power.json').write_text(json.dumps(review['power'],ensure_ascii=False,indent=2),encoding='utf-8')","if 'power' in review: (out/'power.json').write_text(json.dumps(review['power'],ensure_ascii=False,indent=2),encoding='utf-8')\nelse: (out/'power.json').unlink(missing_ok=True)")
+s=replace(s,"if power_status['ok'] and not result['powerVerified']: raise RuntimeError('Validated power data not rendered')","if power_status['ok'] and not result['powerVerified']: raise RuntimeError('Validated power data not rendered')\nif not power_status['ok'] and (result.get('powerVerified') or result.get('powerOmitted') is not True): raise RuntimeError('Unverified power must be omitted')")
+p.write_text(s,encoding='utf-8')
+
+p=base/'viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,r'''    if status.get('coreReady') is not True or not status.get('powerVerified') or not all(diagnostics.get(k,{}).get('ok') is True for k in ('weather','currency','kp','power')):
+        raise ValueError('Core sources not verified: leave previous dated preview untouched')''',r'''    other_ok=all(diagnostics.get(k,{}).get('ok') is True for k in ('weather','currency','kp'))
+    full=other_ok and status.get('coreReady') is True and status.get('powerVerified') is True and diagnostics.get('power',{}).get('ok') is True
+    partial=other_ok and status.get('otherSourcesReady') is True and status.get('coreReady') is False and status.get('powerVerified') is False and status.get('powerOmitted') is True and diagnostics.get('power',{}).get('ok') is False and status['complete'] is False
+    if not (full or partial):
+        raise ValueError('Core sources not verified: leave previous dated preview untouched')''')
+s=replace(s,"'reviewOnly':False,'calendarPartial'","'reviewOnly':partial,'powerVerified':full,'calendarPartial'")
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"            self.assertEqual(h,(dest/'latest.json').read_text())",r'''            self.assertEqual(h,(dest/'latest.json').read_text())
+            status.update(coreReady=False,powerVerified=False,otherSourcesReady=True,powerOmitted=True)
+            status['sourceDiagnostics']['power']={'ok':False}
+            save(); stage(src,dest,date)
+            partial=json.loads((dest/'latest.json').read_text())
+            self.assertTrue(partial['reviewOnly']); self.assertFalse(partial['powerVerified'])
+            status['powerOmitted']=False; save()
+            with self.assertRaises(ValueError): stage(src,dest,date)
+            status['powerOmitted']=True; status['sourceDiagnostics']['currency']={'ok':False}; save()
+            with self.assertRaises(ValueError): stage(src,dest,date)
+            status['sourceDiagnostics']['currency']={'ok':True}; status['sourceDiagnostics']['power']={'ok':True}
+            status.update(coreReady=True,powerVerified=True,powerOmitted=False)''')
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_update.py'
+s=p.read_text(encoding='utf-8')
+s+=r'''
+assert needs_render('unavailable','a',meta,now,assets=True)
+assert needs_render('a','unavailable',meta,now,assets=True)
+assert not needs_render('unavailable','unavailable',meta,now,assets=True)
+assert needs_render('unavailable','unavailable',meta,now.replace(day=3),assets=True)
+print('PASS midnight rollover and power-source recovery decisions')
+'''
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
 s=replace(s,'<button id="save" hidden>Зберегти PNG</button>','<button id="save" hidden>Зберегти PNG</button><button id="share" hidden>Поділитися PNG</button>')
 s=replace(s,'let health=null;','let health=null,shareFile=null,shareGeneration=null;')
+s=replace(s,"current.reviewOnly?'ПЕРЕВІРОЧНИЙ БАНЕР • НЕ ПУБЛІКУВАТИ'","current.powerVerified===false?'ГРАФІК СВІТЛА НЕ ПІДТВЕРДЖЕНО':current.reviewOnly?'ПЕРЕВІРОЧНИЙ БАНЕР • НЕ ПУБЛІКУВАТИ'")
+s=replace(s,"'Графік світла може змінюватися. '","current.powerVerified===false?'Актуальні години відключень відсутні. Інші дані оновлено. Не використовуйте для планування відключень. ':'Графік світла може змінюватися. '")
+
 s=replace(s,"$('save').hidden=bad;","$('save').hidden=bad;$('share').hidden=bad||!shareFile||shareGeneration!==current.generatedAt;")
 s=replace(s,"current=d;}const hr=","current=d;shareFile=null;shareGeneration=null;try{const b=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('PNG');return r.blob()});if(b.type==='image/png'){shareFile=new File([b],'Okhtyrka-'+d.date+'.png',{type:'image/png'});shareGeneration=d.generatedAt}}catch{} }const hr=")
 s=replace(s,"$('refresh').onclick=refresh;","""$('share').onclick=async()=>{display();if($('share').hidden||!shareFile)return;try{if(navigator.share&&navigator.canShare?.({files:[shareFile]}))await navigator.share({files:[shareFile],title:'Охтирка • Інформація дня'});else $('save').click()}catch(e){if(e.name!=='AbortError')$('notice').textContent='Не вдалося поділитися. Збережіть PNG.'}};$('refresh').onclick=refresh;""")
