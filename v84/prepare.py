@@ -395,6 +395,66 @@ s=replace(s,"number(out('sunrise'),585,lowY+82,36)","number(out('sunrise'),585,l
 s=replace(s,"txt('Захід',425,lowY+114,23,gold,'left')","txt('Захід',425,lowY+114,23,'#C8D5E2','left')")
 s=replace(s,"number(out('sunset'),585,lowY+114,36)","number(out('sunset'),585,lowY+114,36,'center',9999,'#C8D5E2')")
 
+# Approved compact Sun/Moon layout, natural texture from approved phase concept.
+moon_texture85='UklGRngCAABXRUJQVlA4IGwCAACwDQCdASpAAEAAPqFCnEimJCMhMfcbaMAUCWkAEgz/LGYp67vqb7qi67rsSGbqZrWE+bHXmCHw1M3aatNEznmN/Dhr37CnDZ0PyjOA98O1n5VhgD393/uvBTAoXKLDHboaeNHQt93cj2TDM2RB7SUbv94X6xEAAP5sn/QvNqLCN5J4NvY27OvrglUUOWpVZBIZM9JNHHHr0oRaFP04m5vL0JUHmrahe6UhWnTevVaEtrHldB5yJiSWegzmwV+WGP2tC/Do3O3XWAYoVe8YitNlENoVhqjOqeprFf6KXRHZ4CCvOkcOAoasdhVXg3CIcqsHUfDUQUqjxSMtt25AzddPzkH1+PTzFpHJ7m6F/uqr79UnpA7p+APT2T25IOtb4ESTZ2kkl5YG0LQgmyN0G0t2e8NDCd+gHe16uk6ZFXy4avoAbADUohT4r//8QWLsgqyYsb0NckldA0PrkAE710YFsfCY/dIked9eIeuDFWuhdMMbOlNXB0wzNnX/OnMIlvhAv4BUqq9Kz9wyFml9HfrB0W7f/ZlfTxWVixtIzsNqQfOhWpAEMGPCZjqwaRkhm2FQ3rTDsxz3ETQ67c6YqS9GyRdw1PSdfzityX2LgcKohNzSzsN7JoA+Wfb1fmU6e8ld+H3M58j9+7Q44nFI/jRS+KG4Kg0yFGtoNOCBd333OpTERqNbjnU03jOALACAe3OgrnwbRn7lE+4cUzuQMJPYwr79vGr8uuewUfmReXDALQTscoXiQWr3ouuQJ/tpg8PxKb1fR/ZkOwoRwydFyXuBaKz/wqbq1OytU6w/CA5nt9DPxO+iLdI9yoAAAA=='
+raw_moon=base64.b64decode(moon_texture85,validate=True)
+assert raw_moon[:4]==b'RIFF' and raw_moon[8:12]==b'WEBP' and int.from_bytes(raw_moon[4:8],'little')+8==len(raw_moon)
+moon_art_js="const moonArt85=new Image();moonArt85.src='data:image/webp;base64,"+moon_texture85+"';"
+s=replace(s,art_anchor,art_anchor+moon_art_js)
+moon_panel_js=r'''
+function moonIndex85(value){
+    const t=String(value??'').toLocaleLowerCase('uk-UA').trim();
+    if(!t||t==='—')return -1;
+    if(/молодик|новий місяць|новолун|новий місяц/.test(t))return 0;
+    if(/перша чверть/.test(t))return 2;
+    if(/повня|повний місяць/.test(t))return 4;
+    if(/остання чверть|третя чверть/.test(t))return 6;
+    if(/спад|спада|старий/.test(t))return /серп|старий/.test(t)?7:5;
+    if(/зрост|молодий/.test(t))return /серп|молодий/.test(t)?1:3;
+    return -1;
+}
+function moonDisc85(phase,x,y,r){
+    const i=moonIndex85(phase);
+    if(i<0)return;
+    c.save();c.translate(x,y);
+    c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip();
+    const textured=moonArt85.complete&&moonArt85.naturalWidth>0;
+    function surface(){if(textured)c.drawImage(moonArt85,-r,-r,2*r,2*r);else{c.fillStyle='#C8D5E2';c.fillRect(-r,-r,2*r,2*r)}}
+    c.fillStyle='#101D30';c.fillRect(-r,-r,2*r,2*r);
+    c.globalAlpha=.14;surface();c.globalAlpha=1;
+    if(i===4){surface()}else if(i!==0){
+        // Trace illumination on the right for waxing, left for waning.
+        // Reflect only the mask, not the lunar surface.
+        c.save();c.scale(i>4?-1:1,1);c.beginPath();
+        c.arc(0,0,r,-Math.PI/2,Math.PI/2,false);
+        const q=i>4?8-i:i;
+        if(q===2)c.lineTo(0,-r);
+        else c.ellipse(0,0,r*.60,r,0,Math.PI/2,q===1?-Math.PI/2:3*Math.PI/2,q===1);
+        c.closePath();c.restore();c.clip();surface();
+    }
+    c.restore();
+}
+function sunMark85(x,y,color,up){
+    c.save();c.translate(x,y);c.strokeStyle=color;c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.beginPath();
+    c.arc(0,4,7,Math.PI,Math.PI*2);c.moveTo(-11,7);c.lineTo(11,7);c.moveTo(-8,10);c.lineTo(8,10);
+    c.moveTo(-12,2);c.lineTo(-9,2);c.moveTo(9,2);c.lineTo(12,2);
+    c.moveTo(-9,-5);c.lineTo(-7,-3);c.moveTo(9,-5);c.lineTo(7,-3);
+    c.moveTo(0,-16);c.lineTo(0,-7);
+    if(up){c.moveTo(-4,-12);c.lineTo(0,-16);c.lineTo(4,-12)}else{c.moveTo(-4,-11);c.lineTo(0,-7);c.lineTo(4,-11)}
+    c.stroke();c.restore();
+}
+function sunMoonDivider85(y){
+    c.save();c.strokeStyle='#46586B';c.lineWidth=1;
+    c.beginPath();c.moveTo(395,y+98);c.lineTo(638,y+98);c.moveTo(395,y+130);c.lineTo(638,y+130);
+    c.moveTo(646,y+62);c.lineTo(646,y+193);c.stroke();c.restore();
+}
+'''
+s=replace(s,"function kpMeter(k,x,y,w){",moon_panel_js+"function kpMeter(k,x,y,w){")
+s=replace(s,"txt('Схід',425,lowY+82,23,'#F6D58A','left')","sunMoonDivider85(lowY);sunMark85(407,lowY+82,'#F6D58A',true);txt('Схід сонця',425,lowY+82,19,'#F6D58A','left',600,105)")
+s=replace(s,"txt('Захід',425,lowY+114,23,'#C8D5E2','left')","sunMark85(407,lowY+114,'#C8D5E2',false);txt('Захід сонця',425,lowY+114,19,'#C8D5E2','left',600,105)")
+s=replace(s,"txt('День: '+duration(),583,lowY+147,25,white,'center')","txt('Тривалість дня',516,lowY+148,19,'#C8D5E2','center',600,235);txt(duration(),516,lowY+178,26,white,'center',700,235)")
+s=replace(s,"wrap('Місяць: '+out('moon'),583,lowY+178,370,22,23,2,'center')","moonDisc85(val('moon'),716,lowY+104,41);wrap(out('moon'),716,lowY+161,128,18,20,2,'center')")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -574,7 +634,8 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
-      'approved sunrise sunset colors': "draw.toString().includes('lowY+82,23,') && draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,23,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2')",
+      'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
+      'approved natural lunar phases': "['Молодик','Зростаючий серп','Перша чверть','Зростаючий Місяць','Повня','Спадний Місяць','Остання чверть','Спадний серп'].every((p,i)=>moonIndex85(p)===i) && moonIndex85('')===-1 && moonArt85.naturalWidth===64 && draw.toString().includes('moonDisc85') && draw.toString().includes('duration()')",
       'approved magnetic storm colors': "[0,3,4,5,6,7,8,9].map(k=>kpStyle85(k).color).join() === ['#32DD91','#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'].join() && !kpStyle85('').valid && !kpStyle85(10).valid && kpStyle85(0).valid && kpStyle85(4.9).color==='#F6C84B' && kpValue85.toString().includes('#C8D5E2') && kpMeter.toString().includes('st.color') && draw.toString().includes('kpValue85(k,193,lowY+88,54)')",
       'approved currency flags': "Object.values(currencyFlags85).length===2&&Object.values(currencyFlags85).every(img=>img.naturalWidth===64)&&flag.toString().includes('currencyFlags85')",
       'approved currency colors': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFB347')&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')&&number.toString().includes('c.fillStyle=color')",
