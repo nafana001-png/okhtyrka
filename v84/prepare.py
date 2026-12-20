@@ -488,6 +488,75 @@ print('PASS cash currency change detection, all four values, fallback recovery a
 '''
 p.write_text(s,encoding='utf-8')
 
+# Persist only verified bank snapshots from successful published editions.
+p=base/'check_update.py'
+s=p.read_text(encoding='utf-8')
+history_helper=r'''
+def published_rate_history(meta):
+    if not isinstance(meta,dict):
+        return {}
+    history=meta.get('rateHistory')
+    candidates=list(history.values()) if isinstance(history,dict) else []
+    candidates.append(meta.get('rateSnapshot'))
+    valid={}
+    for item in candidates:
+        if not isinstance(item,dict) or item.get('bank') not in ('cash','mono'):
+            continue
+        day=item.get('date')
+        values=item.get('values')
+        if not isinstance(day,str) or not isinstance(values,dict):
+            continue
+        try:
+            if datetime.strptime(day,'%Y-%m-%d').date().isoformat()!=day:
+                continue
+            if set(values)!= {'usd1','usd2','eur1','eur2'}:
+                continue
+            for key in ('usd','eur'):
+                buy,sell=(Decimal(str(values[key+suffix]).replace(',','.')) for suffix in ('1','2'))
+                if not (buy.is_finite() and sell.is_finite() and 1<=buy<=sell<=500):
+                    raise ValueError('Invalid rate')
+        except (ValueError,ArithmeticError,TypeError):
+            continue
+        valid[day+'|'+item['bank']]=item
+    return {key:valid[key] for key in sorted(valid)[-40:]}
+
+'''
+s=replace(s,'def needs_render(',history_helper+'\ndef needs_render(')
+p.write_text(s,encoding='utf-8')
+
+p=base/'render.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,'from lapka import fetch','from lapka import fetch\nfrom check_update import published_rate_history')
+s=replace(s,"    page.evaluate('h=>importRateHistory(h)',read(cache,{}))",r'''    try: published=read(root.parent/'review'/'latest.json',{})
+    except (OSError,ValueError): published={}
+    page.evaluate('h=>importRateHistory(h)',{**read(cache,{}),**published_rate_history(published)})''')
+s=replace(s,"(out/'status.json').write_text", "result['rateHistory']=published_rate_history({'rateHistory':history,'rateSnapshot':result.get('rateSnapshot')})\n(out/'status.json').write_text")
+p.write_text(s,encoding='utf-8')
+
+p=base/'viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"'rateSnapshot':status.get('rateSnapshot')","'rateSnapshot':status.get('rateSnapshot'),'rateHistory':status.get('rateHistory',{})")
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_update.py'
+s=p.read_text(encoding='utf-8')
+s+=r'''
+from check_update import published_rate_history
+old_day='2027-01-01'
+old_rates={**live,'usd1':'40,00'}
+old_snapshot={'date':old_day,'bank':'cash','values':old_rates}
+new_snapshot={'date':day,'bank':'cash','values':live}
+assert published_rate_history({'rateSnapshot':old_snapshot})=={old_day+'|cash':old_snapshot}
+retained=published_rate_history({'rateHistory':{old_day+'|cash':old_snapshot},'rateSnapshot':new_snapshot})
+assert retained[old_day+'|cash']['values']['usd1']=='40,00'
+assert retained[day+'|cash']['values']['usd1']=='40,10'
+assert not published_rate_history({'rateSnapshot':{**old_snapshot,'values':{'usd1':'40,00'}}})
+assert not published_rate_history({'rateSnapshot':{**old_snapshot,'date':'invalid'}})
+assert not published_rate_history({'rateSnapshot':{**old_snapshot,'bank':'unknown'}})
+print('PASS published bank history survives fresh runner and rejects invalid snapshots')
+'''
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
