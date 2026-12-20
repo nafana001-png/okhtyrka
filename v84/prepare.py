@@ -389,6 +389,12 @@ s=replace(s,"number(good?'Kp '+k:'Kp —',193,lowY+88,54)","kpValue85(k,193,lowY
 s=replace(s,"!good?'Немає даних':n>=5?'Магнітна буря':n>=4?'Збурена обстановка':'Бурі немає'","kpStyle85(k).label")
 s=replace(s,"!good?gold:n>=5?'#ff7777':n>=4?gold:'#5ce8ac'","!good?gold:kpStyle85(k).color")
 
+# Approved sunrise and sunset colors; preserve coordinates, sizes and data.
+s=replace(s,"txt('Схід',425,lowY+82,23,gold,'left')","txt('Схід',425,lowY+82,23,'#F6D58A','left')")
+s=replace(s,"number(out('sunrise'),585,lowY+82,36)","number(out('sunrise'),585,lowY+82,36,'center',9999,'#F6D58A')")
+s=replace(s,"txt('Захід',425,lowY+114,23,gold,'left')","txt('Захід',425,lowY+114,23,'#C8D5E2','left')")
+s=replace(s,"number(out('sunset'),585,lowY+114,36)","number(out('sunset'),585,lowY+114,36,'center',9999,'#C8D5E2')")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -499,6 +505,7 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
+      'approved sunrise sunset colors': "draw.toString().includes('lowY+82,23,') && draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,23,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2')",
       'approved magnetic storm colors': "[0,3,4,5,6,7,8,9].map(k=>kpStyle85(k).color).join() === ['#32DD91','#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'].join() && !kpStyle85('').valid && !kpStyle85(10).valid && kpStyle85(0).valid && kpStyle85(4.9).color==='#F6C84B' && kpValue85.toString().includes('#C8D5E2') && kpMeter.toString().includes('st.color') && draw.toString().includes('kpValue85(k,193,lowY+88,54)')",
       'approved currency flags': "Object.values(currencyFlags85).length===2&&Object.values(currencyFlags85).every(img=>img.naturalWidth===64)&&flag.toString().includes('currencyFlags85')",
       'approved currency colors': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFB347')&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')&&number.toString().includes('c.fillStyle=color')",
