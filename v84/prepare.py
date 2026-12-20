@@ -328,6 +328,20 @@ flat_start=s.index('if(i===4||i===9){',s.index('function panel('))
 flat_end=s.index('else if(hasIcon&&art[i]?.naturalWidth)',flat_start)
 s=s[:flat_start]+s[flat_end+5:]
 
+# Approved Business Contrast palette: electricity panel only.
+# Keep all coordinates, fonts, source checks and warning colors unchanged.
+s=replace(s,"c.fillStyle='#ffac3b';let w=c.measureText(v).width","c.fillStyle='#FFB347';let w=c.measureText(v).width")
+s=replace(s,"txt(q,x+42,y+28,38,'#83def0','center')","txt(q,x+42,y+28,38,'#6FE3EE','center')")
+s=replace(s,"txt('Разом: '+r.total,x+85,y+28+r.lines.length*48,30,'#e4edf9'","txt('Разом: '+r.total,x+85,y+28+r.lines.length*48,30,'#FFFFFF'")
+s=replace(s,"rect(x,y,492,h,9);c.fillStyle='#213244';c.fill()","rect(x,y,492,h,9);c.fillStyle='#223345';c.fill()")
+s=replace(s,"800,424,29,demo||!powerValid()?gold:cyan","800,424,29,demo||!powerValid()?gold:'#C8D5E2'")
+s=replace(s,"800,343+mainH-30,25,'#e1ca89'","800,343+mainH-30,25,demo||!powerValid()?'#e1ca89':'#C8D5E2'")
+s=replace(s,"function title(s,x,y,w,size=36)","function title(s,x,y,w,size=36,color='#f6f0e3')")
+s=replace(s,"c.fillStyle='#f6f0e3';c.fillText(s,x+w/2,y,w-10)","c.fillStyle=color;c.fillText(s,x+w/2,y,w-10)")
+s=replace(s,"title(label,px+(hasIcon?65:9),py+ph/2,pw-(hasIcon?77:18),fs)","title(label,px+(hasIcon?65:9),py+ph/2,pw-(hasIcon?77:18),fs,t==='Відключення світла'?'#FFD27A':'#f6f0e3')")
+s=replace(s,"c.strokeStyle='#c8ae83';c.lineWidth=2;c.stroke();if(hasIcon","c.strokeStyle=t==='Відключення світла'?'#6C86A3':'#c8ae83';c.lineWidth=2;c.stroke();if(hasIcon")
+s=replace(s,"c.strokeStyle='#9f8967';c.lineWidth=1.8","c.strokeStyle=(x===22&&y===343&&w===1556)?'#6C86A3':'#9f8967';c.lineWidth=1.8")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -359,7 +373,8 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
-      'larger orange outage times': "outage84.toString().includes('800 44px')&&outage84.toString().includes('#ffac3b')&&draw.toString().includes('r.lines.length*48')",
+      'larger orange outage times': "outage84.toString().includes('800 44px')&&outage84.toString().includes('#FFB347')&&draw.toString().includes('r.lines.length*48')",
+      'approved electricity palette': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFFFFF')&&draw.toString().includes('#223345')&&draw.toString().includes('#C8D5E2')&&panel.toString().includes('#FFD27A')&&panel.toString().includes('#6C86A3')&&box.toString().includes('#6C86A3')",
       'full width power without name-day panel': "draw.toString().includes('panel(22,343,1556,mainH')&&!draw.toString().includes('Іменини (добірка)')&&draw.toString().includes('Math.floor(i/4)')",
       'wish font +25 percent': "draw.toString().includes('36.25,white')",
       'compact aligned information row': "draw.toString().includes('infoH=420')&&draw.toString().includes('infoY+213,342,207')&&draw.toString().includes('wishH=112+40*(wishLines.length-1)')"
