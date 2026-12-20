@@ -316,7 +316,11 @@ for old,new in [
     ('lowY+218+extra*.47','lowY+178'),
     ("panel(22,wishY,1556,150,purple,'Побажання дня',2);wrap(val('prediction'),800,wishY+87,1490,36.25,40,2,'center');","panel(22,wishY,1556,wishH,purple,'Побажання дня',2);wishLines.forEach((l,i)=>txt(l,800,wishY+85+i*40,36.25,white,'center',700,1490));")
 ]:
-    s=replace(s,old,new)
+    if old in ('lowY+91+extra*.12','lowY+136+extra*.24'):
+        assert s.count(old)==2, 'Expected label and number coordinates'
+        s=s.replace(old,new)
+    else:
+        s=replace(s,old,new)
 
 # Replace the flat gold pictograms with the matching pearl-blue icon family.
 import base64
@@ -341,6 +345,18 @@ s=replace(s,"c.fillStyle='#f6f0e3';c.fillText(s,x+w/2,y,w-10)","c.fillStyle=colo
 s=replace(s,"title(label,px+(hasIcon?65:9),py+ph/2,pw-(hasIcon?77:18),fs)","title(label,px+(hasIcon?65:9),py+ph/2,pw-(hasIcon?77:18),fs,t==='Відключення світла'?'#FFD27A':'#f6f0e3')")
 s=replace(s,"c.strokeStyle='#c8ae83';c.lineWidth=2;c.stroke();if(hasIcon","c.strokeStyle=t==='Відключення світла'?'#6C86A3':'#c8ae83';c.lineWidth=2;c.stroke();if(hasIcon")
 s=replace(s,"c.strokeStyle='#9f8967';c.lineWidth=1.8","c.strokeStyle=(x===22&&y===343&&w===1556)?'#6C86A3':'#9f8967';c.lineWidth=1.8")
+
+# Fixed electricity block height with shared adaptive typography for all queues.
+# Keep 758px normally; exceptionally dense schedules expand rather than lose data.
+power_layout="function powerLayout85(rows){const min=26,max=50,fixedRow=152;const sizes=f=>({font:f,step:Math.ceil(f*1.07),total:Math.max(18,Math.floor(f*.68)),queue:Math.round(f*.86)});const need=(r,m)=>21+Math.max(1,r.lines.length)*m.step+(r.total?m.total:0);let m=sizes(max);while(m.font>min&&rows.some(r=>need(r,m)>fixedRow))m=sizes(m.font-1);const rowHeight=Math.max(fixedRow,...rows.map(r=>need(r,m)));return {...m,rowHeight,blockHeight:150+4*rowHeight}}"
+s=replace(s,'function draw(showWatermark=true){',power_layout+'\n'+'function draw(showWatermark=true){')
+s=replace(s,"heights=Array.from({length:4},(_,i)=>Math.max(112,...[rows[i],rows[i+4],rows[i+8]].map(r=>r.lines.length*48+(r.total?36:0)+24)))","powerMetrics=powerLayout85(rows),heights=Array(4).fill(powerMetrics.rowHeight)")
+s=replace(s,"let mainH=150+heights.reduce((a,b)=>a+b,0),infoY=343+mainH+8","let mainH=powerMetrics.blockHeight,infoY=343+mainH+8")
+s=replace(s,"function outage84(v,x,y){c.save();c.font='800 44px JetBrainsMono, monospace'","function outage84(v,x,y,size){c.save();c.font='800 '+size+'px JetBrainsMono, monospace'")
+s=replace(s,"txt(q,x+42,y+28,38,'#6FE3EE','center')","txt(q,x+42,y+8+powerMetrics.font/2,powerMetrics.queue,'#6FE3EE','center')")
+s=replace(s,"outage84(v,x+85,y+28+j*48)","outage84(v,x+85,y+8+powerMetrics.font/2+j*powerMetrics.step,powerMetrics.font)")
+s=replace(s,"txt(v,x+85,y+28+j*48,34,white,'left',800,395)","txt(v,x+85,y+8+powerMetrics.font/2+j*powerMetrics.step,Math.round(powerMetrics.font*.77),white,'left',800,395)")
+s=replace(s,"txt('Разом: '+r.total,x+85,y+28+r.lines.length*48,30,'#FFFFFF'","txt('Разом: '+r.total,x+85,y+8+Math.max(1,r.lines.length)*powerMetrics.step+powerMetrics.total/2,powerMetrics.total,'#FFFFFF'")
 
 p.write_text(s,encoding='utf-8')
 
@@ -373,8 +389,9 @@ s=replace(s,anchor,"""    tests.update({
       '49 primary phases': "moon84.length===50&&moon84[1][0]==='2027-01-07T20:24:00Z'&&moon84.at(-1)[0]==='2027-12-27T20:12:00Z'",
       'Kyiv winter phase at 06': "moonFor('2027-01-08')==='Зростаючий серп'",
       'Kyiv summer phase at 06': "moonFor('2027-07-04')==='Спадний серп'",
-      'larger orange outage times': "outage84.toString().includes('800 44px')&&outage84.toString().includes('#FFB347')&&draw.toString().includes('r.lines.length*48')",
+      'adaptive orange outage times': "outage84.toString().includes('#FFB347')&&draw.toString().includes('powerMetrics.font')&&draw.toString().includes('powerMetrics.step')",
       'approved electricity palette': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFFFFF')&&draw.toString().includes('#223345')&&draw.toString().includes('#C8D5E2')&&panel.toString().includes('#FFD27A')&&panel.toString().includes('#6C86A3')&&box.toString().includes('#6C86A3')",
+      'fixed height and adaptive font': "(()=>{let make=n=>Array.from({length:12},()=>({lines:Array(n).fill('08:00–09:00'),total:'01 год'}));let a=powerLayout85(make(1)),b=powerLayout85(make(2)),c=powerLayout85(make(4)),d=powerLayout85(make(8));return a.blockHeight===758&&b.blockHeight===758&&c.blockHeight===758&&a.font>b.font&&b.font>c.font&&c.font>=26&&d.blockHeight>758&&d.font===26&&[a,b,c,d].every((m,i)=>21+[1,2,4,8][i]*m.step+m.total<=m.rowHeight)})()",
       'full width power without name-day panel': "draw.toString().includes('panel(22,343,1556,mainH')&&!draw.toString().includes('Іменини (добірка)')&&draw.toString().includes('Math.floor(i/4)')",
       'wish font +25 percent': "draw.toString().includes('36.25,white')",
       'compact aligned information row': "draw.toString().includes('infoH=420')&&draw.toString().includes('infoY+213,342,207')&&draw.toString().includes('wishH=112+40*(wishLines.length-1)')"
