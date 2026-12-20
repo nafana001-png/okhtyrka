@@ -478,7 +478,7 @@ s=replace(s,'function fullLines(text,w,sz){c.save();c.font=\u0060700 \u0024{sz}p
 wish_text85="""function wishText85(v,x,y,size,color,align,weight,max){c.save();c.font='italic '+weight+' '+size+'px Georgia, "Liberation Serif", serif';c.textBaseline='middle';c.textAlign=align;c.fillStyle=color;c.fillText(String(v),x,y,max);c.restore()}"""
 s=replace(s,'function draw(showWatermark=true){',wish_text85+'\n'+'function draw(showWatermark=true){')
 s=replace(s,'wishLines=fullLines(val("prediction"),1490,36.25)',"wishLines=fullLines(val('prediction'),1490,36.25,'italic 700 36.25px Georgia, Liberation Serif, serif')")
-s=replace(s,"wishLines.forEach((l,i)=>txt(l,800,wishY+85+i*40,36.25,white,'center',700,1490))","wishLines.forEach((l,i)=>wishText85(l,800,wishY+85+i*40,36.25,'#DCCEF8','center',700,1490))")
+s=replace(s,"wishLines.forEach((l,i)=>txt(l,800,wishY+85+i*40,36.25,white,'center',700,1490))","wishLines.forEach((l,i)=>wishText85(l,800,wishY+85+i*40,36.25,'#D8B4FE','center',700,1490))")
 
 p.write_text(s,encoding='utf-8')
 
@@ -760,7 +760,7 @@ s=replace(s,anchor,"""    tests.update({
       'approved electricity palette': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFFFFF')&&draw.toString().includes('#223345')&&draw.toString().includes('#C8D5E2')&&panel.toString().includes('#FFD27A')&&panel.toString().includes('#6C86A3')&&box.toString().includes('#6C86A3')",
       'fixed height and adaptive font': "(()=>{let make=n=>Array.from({length:12},()=>({lines:Array(n).fill('08:00–09:00'),total:'01 год'}));let a=powerLayout85(make(1)),b=powerLayout85(make(2)),c=powerLayout85(make(4)),d=powerLayout85(make(8));return a.blockHeight===758&&b.blockHeight===758&&c.blockHeight===758&&a.font>b.font&&b.font>c.font&&c.font>=26&&d.blockHeight>758&&d.font===26&&[a,b,c,d].every((m,i)=>21+[1,2,4,8][i]*m.step+m.total<=m.rowHeight)})()",
       'full width power without name-day panel': "draw.toString().includes('panel(22,343,1556,mainH')&&!draw.toString().includes('Іменини (добірка)')&&draw.toString().includes('Math.floor(i/4)')",
-      'approved italic wish text': "wishText85.toString().includes('italic') && wishText85.toString().includes('Georgia') && draw.toString().includes('wishText85(l,800,wishY+85+i*40,36.25,') && draw.toString().includes('#DCCEF8') && draw.toString().includes('italic 700 36.25px Georgia')",
+      'approved italic wish text': "wishText85.toString().includes('italic') && wishText85.toString().includes('Georgia') && draw.toString().includes('wishText85(l,800,wishY+85+i*40,36.25,') && draw.toString().includes('#D8B4FE') && draw.toString().includes('italic 700 36.25px Georgia')",
       'wish font +25 percent': "draw.toString().includes('wishText85(l,800,wishY+85+i*40,36.25,')",
       'compact aligned information row': "draw.toString().includes('infoH=420')&&draw.toString().includes('infoY+213,342,207')&&draw.toString().includes('wishH=112+40*(wishLines.length-1)')"
     })
