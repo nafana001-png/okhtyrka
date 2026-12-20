@@ -363,6 +363,22 @@ s=replace(s,"outage84(v,x+85,y+28+j*48)","outage84(v,x+85,y+8+powerMetrics.font/
 s=replace(s,"txt(v,x+85,y+28+j*48,34,white,'left',800,395)","txt(v,x+85,y+8+powerMetrics.font/2+j*powerMetrics.step,Math.round(powerMetrics.font*.77),white,'left',800,395)")
 s=replace(s,"txt('Разом: '+r.total,x+85,y+28+r.lines.length*48,30,'#FFFFFF'","txt('Разом: '+r.total,x+85,y+8+Math.max(1,r.lines.length)*powerMetrics.step+powerMetrics.total/2,powerMetrics.total,'#FFFFFF'")
 
+# Approved currency design: glass flag pair from option 1 and buy/sell colors.
+currency_flags={ 'USD':"UklGRkQEAABXRUJQVlA4IDgEAACQEwCdASpAACUAPqlImUmmJKIhMrSZmMAVCWwAnTKEen+5eYJUn8Bt9xQa93rH5aD1h+MR60vol3l3ea/25/YCypMSnJX7fkVnB9Mvfz8E4tncH1k0nOAz8ReOD0S9CH1OScD6lw3OsUjfDhD/dbqaXVpd9+pgzbgQuGCM7BpgTNjb+EO31qMjC2U+h1jlWTfu/82/w41nENww4BLgO9QtQ3bco+QA/vtli0lpmyo2peIiYaReZTCYhVCqiKdYa1rTCevuYReHD4/yz3x+heZR0+mlxaJtXZioPVLlMWb8a3Hx2dME9FWhraQ8CNy6mXtap1C2hgJ0k2lxV0p24QoXXtBO9YvHmYKDz4p9u84s+/wjBLvjfcarPCJJ5VYsirtyRLMH4MthRHRv4pEUyEMa8X24Ysb3L+ue2/RkNIqFQfIDVsPdKnBxcwVSs6IJJP8opROcswgQP3pi7wtf4gpzfbAe7zeBWHSMWonBjD8G/bHkBH4WKASsaxnvVxLw2Ra9dNew9ny6kkRTx1wZFv4WcEiWwAhok7sN7dUQbnQVX0v+czD+1qzDzdulWs0M9ollmWrWv0nhFr9Tm95xmbLl8JO7qj86nUQpna9we+ESZp+UtXXmTGNKonb8lmhQD8ygNXjsPm9maE6Awzozbv1xy/WaOc/HoHGl2nz2F6TlGziJMOdm24OiamJPayaw8f+on0As3v7PCoi5X/Xzna34aCB/nptsV0UsJipe5d0YvF1YgTEwJ10i2FbtkufAzP7geaFsuUKgX2zUV6BQP5XzzFQTzxgSzzXh/JH+lgNQTkYK48MNjbh6o5JsPVU5XeyfkMUuavj+IREFMWZdqFlxuD5OkUtQsPTp1XDd5m/BodTK+rObIK6QqRIeJRO8wzms127YzZYKy2+faJuDaZ0HJEe4+T15FjElJLrcr+/SkZfi4Rs0RBhnKMC9uQ3MphS8YfoPLx54f/P/NvE2FPFv24ic1BaReOtfT54vTl0AS71q08Th8pv6IUvwqpaQ6CT7DItiiSexa5F677BIsl/4ZF1m5tNcJCPkBFYmEHg89Vx/9SuPgHWVnfIkZSW6Cf7ZStbv6cs+mf8ZnDH25imhx8eFOUk5s9iywpXcl0t12oLjcYLJdOmNuKe8aOASMZDnXPcYXNHr77+6i7zXT7cGTmmNoIEo+qCTjhOZ9pgQZZ70wpdjckHxtr2DnYLlcXtYjd0x7ai/F/Ys3Q/p+LF5fBZ2xr/tDwRax4IXaWmpYPJDDjgMRI1wMxfqeZpUKdvn3Dfrg4JzZiDF3/x+L7AH8nhzJAhW3Jb+CJ0K6UzeF/Qx25iXLLeA3yTXlAxynWNUlpJRTplpfbE72M54nncXy/PFxSIYMlsVXc40ZwRPsveUVOYXCJ+hr7TXP/6z7rfVRL/oz08yz0INQmqlMwJld90jeDewAAA=", 'EUR':"UklGRlwDAABXRUJQVlA4IFADAABwDwCdASpAACIAPqlInkomJCKhrVZraMAVCWwAnTLs+1/K8h/0E9ic+DkbcjzH/rX1Gv855s3Wbbyb+3v7OwPgxw6VddhFoBVXDGLOd4LsKPFzkvDYm6pDhwZpGFEJy6c6o1JFqwObgWl8cPQiS9GQCWj85gKuMm8i0Mxoq+4G9ae+3AAA/vnvfkOo4I2fR73X4BiYzZEXEePkrMP71oO7D09fR8+PHdoei4jEkS9UrFR8+8qkS1NTZg6tviRHJ1D5+7K1EEHRvLn9kud/E4uf5Le7nJN/KbYyhXbFb+3sYR05Ecz+ONKgU944slzpAo5wE1LjJvWgoK9R3WpvMfvEN0HQ2HZihuPLDkxlo/53jbi3k8O4pTA3PynDgsfzHcKxP4vq1+9zV7KW3lHwC2oPWPrOSXjwA29EJZLLiO4urfsZAWFG/m9YlFXQnrTyc9DbomBCRYcpVNPqi90yKDfDQR3igH0RDzTiboj/qu/O8ZZzcMbJS7CUybSwTXZBG/E+BvMghxY/2FnZODQRa2p67zxnuPSx4gbfH/OqLgKgW2FdbuBek+sAzolu3zzLcz0bH24jBqKnMvzVhPEWEzeafXW9lGdrMj1y2sH0IyuE6BfLHlFuT7nOCqRJ2GQD6Y8/sjBYJwWU7ZaCAoi7G3XkuwWX6oxFauACoV6uBGPjBrTvnjKiVyLd8/rrkrH0/lVfpy9Jx+une8k0+dLAGDphCe/3WkFn4treSVpp1ghlNp0eGP49ruXYvQ3kwL7jPmgcNbg25nkByikMSxYWEw2f3EYTkRleSvXVdUhUVH2fuYPfyMzW3q+fUiC8ZCcG0vOafSVE3/36NuUH6Kae1xlkTnEkbuIIGr4902zv1beeXoAmKvFo3/zTiwz0ZMVQWXvTvw0B3o+prjGxR+oAHSw8pdfs3+Jr+Eer83JVcPzhjCUggsJdBCLcpI5xe0WiQ72WKwKTIWUEXKp/BnYvBp6kZtqmg08vhZlPQw8a4GWcb2LKKCjPl7j+0u94lDAuE/AIomiwVujoY/cOU8cOWLFkqMRotZyuZ8DICjW7FgeZ8a9s8soznuZN9LxfIGaNxHmfIfho1oIPhWBdC2ZHutwNy+xIRG9kCdLhN5EYhQAAAA==" }
+for encoded in currency_flags.values():
+    raw_flag=base64.b64decode(encoded, validate=True)
+    assert raw_flag[:4]==b'RIFF' and raw_flag[8:12]==b'WEBP'
+    assert int.from_bytes(raw_flag[4:8],'little')+8==len(raw_flag)
+flag_js="const currencyFlags85=Object.fromEntries(Object.entries("+json.dumps(currency_flags)+").map(([k,v])=>{let img=new Image();img.src='data:image/webp;base64,'+v;return [k,img]}));"
+s=replace(s,art_anchor,art_anchor+flag_js)
+s=replace(s,"function flag(x,y,which){","function flag(x,y,which){let img=currencyFlags85[which];if(img&&img.naturalWidth){let w=56,h=w*img.naturalHeight/img.naturalWidth;c.drawImage(img,x-w/2,y-h/2,w,h);return;}")
+s=replace(s,"function number(s,x,y,size=40,align='center',max=9999)","function number(s,x,y,size=40,align='center',max=9999,color='#f7f3eb')")
+s=replace(s,"c.fillStyle='#f7f3eb';c.fillText(String(s),x,y,max)","c.fillStyle=color;c.fillText(String(s),x,y,max)")
+s=replace(s,"txt('Купівля',337,883,26,'#bbc5d1'","txt('Купівля',337,883,26,'#6FE3EE'")
+s=replace(s,"txt('Продаж',609,883,26,'#bbc5d1'","txt('Продаж',609,883,26,'#FFB347'")
+s=replace(s,"number(out(key+'1'),300,y,43);number(out(key+'2'),570,y,43)","number(out(key+'1'),300,y,43,'center',9999,'#6FE3EE');number(out(key+'2'),570,y,43,'center',9999,'#FFB347')")
+s=replace(s,"'#df9988':d.startsWith('=')?'#c5cdd6':'#9bc8a5'):'#bbc5d1'","'#FF8585':d.startsWith('=')?'#AAB8CC':'#72E5AE'):'#AAB8CC'")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -388,6 +404,8 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
+      'approved currency flags': "Object.values(currencyFlags85).length===2&&Object.values(currencyFlags85).every(img=>img.naturalWidth===64)&&flag.toString().includes('currencyFlags85')",
+      'approved currency colors': "draw.toString().includes(\"number(out(key+'1'),300,y,43,'center',9999,'#6FE3EE')\")&&draw.toString().includes(\"number(out(key+'2'),570,y,43,'center',9999,'#FFB347')\")&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')",
       'approved calendar icon pair': "art[4].src.startsWith('data:image/webp;base64,')&&art[9].src.startsWith('data:image/webp;base64,')&&art[4].naturalWidth===64&&art[9].naturalWidth===64",
       'verified 19 December': "calendarFor('2026-12-19').holidays==='День адвокатури'&&calendarFor('2026-12-19').church.includes('Іллі Муромця')",
       '365 distinct wishes': "new Set(Array.from({length:365},(_,i)=>wish84(new Date(Date.UTC(2027,0,1+i)).toISOString().slice(0,10)))).size===365",
