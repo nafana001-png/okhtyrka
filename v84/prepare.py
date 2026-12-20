@@ -455,6 +455,15 @@ s=replace(s,"txt('Захід',425,lowY+114,23,'#C8D5E2','left')","sunMark85(407,
 s=replace(s,"txt('День: '+duration(),583,lowY+147,25,white,'center')","txt('Тривалість дня',516,lowY+148,19,'#C8D5E2','center',600,235);txt(duration(),516,lowY+178,26,white,'center',700,235)")
 s=replace(s,"wrap('Місяць: '+out('moon'),583,lowY+178,370,22,23,2,'center')","moonDisc85(val('moon'),716,lowY+104,41);wrap(out('moon'),716,lowY+161,128,18,20,2,'center')")
 
+# Approved project-wide heading typeface; leave body and numeric fonts unchanged.
+title_start=s.index('function title(')
+title_end=s.index('}',s.index('c.restore()',title_start))+1
+title_body=s[title_start:title_end]
+title_body=replace(title_body,'c.font=\u0060700 \u0024{size}px Montserrat, Arial, sans-serif\u0060','c.font=\u0060italic 700 \u0024{size}px "Playfair Display", Georgia, serif\u0060')
+s=s[:title_start]+title_body+s[title_end:]
+s=replace(s,'c.font=\u0060700 \u0024{fs}px Montserrat, Arial\u0060','c.font=\u0060italic 700 \u0024{fs}px "Playfair Display", Georgia, serif\u0060')
+s=replace(s,"txt(s,x,432,28,white,'center')","title(s,x-85,432,170,28,white)")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -684,6 +693,12 @@ print('PASS midnight rollover and power-source recovery decisions')
 '''
 p.write_text(s,encoding='utf-8')
 
+# Install the actual italic heading font alongside existing body and number fonts.
+p=base/'render.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"('Montserrat','https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf')","('PlayfairDisplayItalic','https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf'),('Montserrat','https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf')")
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
@@ -704,6 +719,7 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
+      'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('JetBrains Mono')",
       'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
       'approved natural lunar phases': "['Молодик','Зростаючий серп','Перша чверть','Зростаючий Місяць','Повня','Спадний Місяць','Остання чверть','Спадний серп'].every((p,i)=>moonIndex85(p)===i) && moonIndex85('')===-1 && moonArt85.naturalWidth===64 && draw.toString().includes('moonDisc85') && draw.toString().includes('duration()')",
       'approved magnetic storm colors': "[0,3,4,5,6,7,8,9].map(k=>kpStyle85(k).color).join() === ['#32DD91','#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'].join() && !kpStyle85('').valid && !kpStyle85(10).valid && kpStyle85(0).valid && kpStyle85(4.9).color==='#F6C84B' && kpValue85.toString().includes('#C8D5E2') && kpMeter.toString().includes('st.color') && draw.toString().includes('kpValue85(k,193,lowY+88,54)')",
