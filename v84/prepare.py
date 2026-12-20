@@ -387,6 +387,91 @@ for filename in ('viewer.py','check_update.py','test_viewer.py','test_update.py'
     s=p.read_text(encoding='utf-8').replace("'8.3'","'8.5'").replace('"8.3"','"8.5"')
     p.write_text(s,encoding='utf-8')
 
+# Currency freshness: compare actual published rates, not an independent cache.
+p=base/'viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.isoformat())","'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.isoformat()),'rateSnapshot':status.get('rateSnapshot')")
+p.write_text(s,encoding='utf-8')
+
+p=base/'check_update.py'
+s=p.read_text(encoding='utf-8')
+currency_check=r'''
+from decimal import Decimal, ROUND_HALF_UP
+from urllib.request import Request, urlopen
+import math
+
+CASH_URL='https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5'
+
+def normalize_cash_rates(rows):
+    if not isinstance(rows,list):
+        raise ValueError('Unexpected cash rate response')
+    result={}
+    for code in ('USD','EUR'):
+        matches=[r for r in rows if isinstance(r,dict) and r.get('ccy')==code and r.get('base_ccy')=='UAH']
+        if len(matches)!=1:
+            raise ValueError('Missing or duplicate cash rate')
+        row=matches[0]
+        if any(isinstance(row.get(k),bool) for k in ('buy','sale')):
+            raise ValueError('Invalid cash rate')
+        buy,sell=float(row['buy']),float(row['sale'])
+        if not (math.isfinite(buy) and math.isfinite(sell) and 1<=buy<=sell<=500):
+            raise ValueError('Invalid cash rate')
+        for i,value in enumerate((buy,sell),1):
+            # Match JavaScript toFixed(2) used by the actual renderer.
+            result[code.lower()+str(i)]=str(Decimal.from_float(value).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)).replace('.',',')
+    return result
+
+def fetch_cash_rates():
+    req=Request(CASH_URL,headers={'Accept':'application/json','User-Agent':'OkhtyrkaDaily/8.5'})
+    with urlopen(req,timeout=10) as response:
+        return normalize_cash_rates(json.loads(response.read(65536)))
+
+def currency_changed(meta,live,day):
+    # No reliable bank response: never infer a change or use invented values.
+    if live is None:
+        return False
+    snapshot=meta.get('rateSnapshot') or {}
+    return snapshot.get('date')!=day or snapshot.get('bank')!='cash' or snapshot.get('values')!=live
+
+'''
+s=replace(s,'def needs_render(',currency_check+'\ndef needs_render(')
+s=replace(s,"        with open(os.environ['GITHUB_OUTPUT'],'a') as f:",r'''        try:
+            live_cash=fetch_cash_rates()
+            cash_changed=currency_changed(meta,live_cash,now.date().isoformat())
+            print('CASH RATE CHANGED' if cash_changed else 'CASH RATE UNCHANGED')
+            changed=changed or cash_changed
+        except Exception as e:
+            print('CASH RATE CHECK UNAVAILABLE:',type(e).__name__)
+        with open(os.environ['GITHUB_OUTPUT'],'a') as f:''')
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_update.py'
+s=p.read_text(encoding='utf-8')
+s+=r'''
+from check_update import normalize_cash_rates,currency_changed
+cash_fixture=[
+    {'ccy':'USD','base_ccy':'UAH','buy':'40.10000','sale':'40.40000'},
+    {'ccy':'EUR','base_ccy':'UAH','buy':'44.20000','sale':'44.50000'}
+]
+live=normalize_cash_rates(cash_fixture)
+assert live=={'usd1':'40,10','usd2':'40,40','eur1':'44,20','eur2':'44,50'}
+day='2027-01-02'
+published={'rateSnapshot':{'date':day,'bank':'cash','values':live}}
+assert not currency_changed(published,live,day)
+for key in live:
+    assert currency_changed(published,{**live,key:'49,99'},day)
+assert currency_changed({},live,day)
+assert currency_changed(published,live,'2027-01-03')
+assert currency_changed({'rateSnapshot':{**published['rateSnapshot'],'bank':'mono'}},live,day)
+assert not currency_changed(published,None,day)
+for rows in (cash_fixture[:1],cash_fixture+[cash_fixture[0]],[{**cash_fixture[0],'buy':'NaN'},cash_fixture[1]],[{**cash_fixture[0],'buy':'50'},cash_fixture[1]]):
+    try: normalize_cash_rates(rows)
+    except ValueError: pass
+    else: raise AssertionError('Accepted invalid bank response')
+print('PASS cash currency change detection, all four values, fallback recovery and invalid responses')
+'''
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
