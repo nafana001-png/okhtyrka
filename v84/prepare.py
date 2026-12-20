@@ -379,6 +379,16 @@ s=replace(s,"txt('Продаж',609,883,26,'#bbc5d1'","txt('Продаж',609,88
 s=replace(s,"number(out(key+'1'),300,y,43);number(out(key+'2'),570,y,43)","number(out(key+'1'),300,y,43,'center',9999,'#6FE3EE');number(out(key+'2'),570,y,43,'center',9999,'#FFB347')")
 s=replace(s,"'#df9988':d.startsWith('=')?'#c5cdd6':'#9bc8a5'):'#bbc5d1'","'#FF8585':d.startsWith('=')?'#AAB8CC':'#72E5AE'):'#AAB8CC'")
 
+# Approved magnetic-storm palette only; preserve geometry and source logic.
+kp_style85="function kpStyle85(k){const n=Number(k);if(k===null||k===undefined||String(k).trim()===''||!Number.isFinite(n)||n<0||n>9)return {color:'#C8D5E2',label:'Немає даних',valid:false};const i=Math.max(0,Math.floor(n)-3);return {color:['#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'][i],label:['Спокійна обстановка','Збурена обстановка','Слабка буря','Помірна буря','Сильна буря','Дуже сильна буря','Екстремальна буря'][i],valid:true}}"
+kp_value85="""function kpValue85(k,x,y,size){const st=kpStyle85(k),v=st.valid?String(k):'—';c.save();c.font='700 '+size+'px "JetBrains Mono", "DejaVu Sans Mono", monospace';c.textBaseline='middle';c.textAlign='left';const left=x-c.measureText('Kp '+v).width/2;c.fillStyle='#C8D5E2';c.fillText('Kp',left,y);c.fillStyle=st.color;c.fillText(v,left+c.measureText('Kp ').width,y);c.restore()}"""
+s=replace(s,"function kpMeter(k,x,y,w){",kp_style85+kp_value85+"function kpMeter(k,x,y,w){")
+s=replace(s,"let colors=['#32dd91','#f6c84b','#ff655e'];let n=Number(k);for(let i=0;i<9;i++){let a=i<4?colors[0]:i===4?colors[1]:colors[2];","let st=kpStyle85(k),n=Number(k);for(let i=0;i<9;i++){let a=st.color;")
+s=replace(s,"c.fillStyle=k&&i<Math.ceil(n)?a:'#33415f'","c.fillStyle=st.valid&&i<Math.ceil(n)?a:'#33415f'")
+s=replace(s,"number(good?'Kp '+k:'Kp —',193,lowY+88,54)","kpValue85(k,193,lowY+88,54)")
+s=replace(s,"!good?'Немає даних':n>=5?'Магнітна буря':n>=4?'Збурена обстановка':'Бурі немає'","kpStyle85(k).label")
+s=replace(s,"!good?gold:n>=5?'#ff7777':n>=4?gold:'#5ce8ac'","!good?gold:kpStyle85(k).color")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -489,6 +499,7 @@ p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
+      'approved magnetic storm colors': "[0,3,4,5,6,7,8,9].map(k=>kpStyle85(k).color).join() === ['#32DD91','#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'].join() && !kpStyle85('').valid && !kpStyle85(10).valid && kpStyle85(0).valid && kpStyle85(4.9).color==='#F6C84B' && kpValue85.toString().includes('#C8D5E2') && kpMeter.toString().includes('st.color') && draw.toString().includes('kpValue85(k,193,lowY+88,54)')",
       'approved currency flags': "Object.values(currencyFlags85).length===2&&Object.values(currencyFlags85).every(img=>img.naturalWidth===64)&&flag.toString().includes('currencyFlags85')",
       'approved currency colors': "draw.toString().includes('#6FE3EE')&&draw.toString().includes('#FFB347')&&draw.toString().includes('#FF8585')&&draw.toString().includes('#72E5AE')&&draw.toString().includes('#AAB8CC')&&number.toString().includes('c.fillStyle=color')",
       'approved calendar icon pair': "art[4].src.startsWith('data:image/webp;base64,')&&art[9].src.startsWith('data:image/webp;base64,')&&art[4].naturalWidth===64&&art[9].naturalWidth===64",
