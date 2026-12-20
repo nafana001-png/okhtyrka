@@ -464,6 +464,15 @@ s=s[:title_start]+title_body+s[title_end:]
 s=replace(s,'c.font=\u0060700 \u0024{fs}px Montserrat, Arial\u0060','c.font=\u0060italic 700 \u0024{fs}px "Playfair Display", Georgia, serif\u0060')
 s=replace(s,"txt(s,x,432,28,white,'center')","title(s,x-85,432,170,28,white)")
 
+# Georgia Bold for numeric readouts; use a licensed system font or a clear serif fallback.
+# Two independent numeric functions (number and Kp) intentionally share the same family.
+old='"JetBrains Mono", "DejaVu Sans Mono", monospace'
+assert s.count(old)==2, 'Expected main and Kp numeric fonts'
+s=s.replace(old,'Georgia, "Liberation Serif", serif')
+s=replace(s,"c.font='800 '+size+'px JetBrainsMono, monospace'","c.font='700 '+size+'px Georgia, Liberation Serif, serif'")
+# Preserve the original body typography; use bold serif for standalone forecast times.
+s=replace(s,"txt(['08:00','14:00','20:00','23:00'][i],x,463,21,'#bbc5d1','center',400)","number(['08:00','14:00','20:00','23:00'][i],x,463,21,'center',9999,'#bbc5d1')")
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -699,6 +708,12 @@ s=p.read_text(encoding='utf-8')
 s=replace(s,"('Montserrat','https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf')","('PlayfairDisplayItalic','https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf'),('Montserrat','https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf')")
 p.write_text(s,encoding='utf-8')
 
+# Report the real installed numeric font without distributing proprietary font files.
+p=base/'render.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"font_ready=setup_heading_font()","font_ready=setup_heading_font()\nnumber_font=subprocess.check_output(['fc-match','-f','%{family}','Georgia:style=Bold'],text=True)\nprint('Numeric font resolved:',number_font)\nif 'Georgia' not in number_font: print('Georgia unavailable; serif fallback is used')")
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
@@ -717,9 +732,11 @@ p.write_text(s,encoding='utf-8')
 # Existing tests must continue to pass. Add year/wish/phase checks.
 p=base/'test_preview.py'
 s=p.read_text(encoding='utf-8')
+s=replace(s,"title.toString().includes('700 \u0024{size}px Montserrat')","title.toString().includes('Playfair Display')")
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
-      'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('JetBrains Mono')",
+      'approved Georgia numeric fonts': "number.toString().includes('Georgia') && outage84.toString().includes('Georgia') && kpValue85.toString().includes('Georgia') && txt.toString().includes('Montserrat')",
+      'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('Georgia')",
       'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
       'approved natural lunar phases': "['Молодик','Зростаючий серп','Перша чверть','Зростаючий Місяць','Повня','Спадний Місяць','Остання чверть','Спадний серп'].every((p,i)=>moonIndex85(p)===i) && moonIndex85('')===-1 && moonArt85.naturalWidth===64 && draw.toString().includes('moonDisc85') && draw.toString().includes('duration()')",
       'approved magnetic storm colors': "[0,3,4,5,6,7,8,9].map(k=>kpStyle85(k).color).join() === ['#32DD91','#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2'].join() && !kpStyle85('').valid && !kpStyle85(10).valid && kpStyle85(0).valid && kpStyle85(4.9).color==='#F6C84B' && kpValue85.toString().includes('#C8D5E2') && kpMeter.toString().includes('st.color') && draw.toString().includes('kpValue85(k,193,lowY+88,54)')",
