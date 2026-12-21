@@ -1037,3 +1037,50 @@ s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
     for name,expr in tests.items():""")
 p.write_text(s,encoding='utf-8')
 print('Sapphire & Pearl palette applied; source verification and publication gates unchanged.')
+
+
+
+# Zodiac figure artwork from the latest saved 12-sign design (21 Dec).
+# The advice remains dynamic; only the fixed sign images are cropped from the reference.
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+zodiac_encoded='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'
+zodiac_raw=base64.b64decode(zodiac_encoded,validate=True)
+assert hashlib.sha256(zodiac_raw).hexdigest()=='dc4f56b904ccbb5651ba9b25c67f9125244258740ed19e36f384c9843190d0c1', 'Zodiac artwork integrity failed'
+zodiac_js="const zodiacArt86=new Image();zodiacArt86.src='data:image/webp;base64,"+zodiac_encoded+"';"
+s=replace(s,art_anchor,art_anchor+zodiac_js)
+zodiac_draw=r"""
+function zodiacFigure86(i,x,y){
+    c.save();
+    rect(x-41,y,82,111,7);c.clip();
+    if(zodiacArt86.complete&&zodiacArt86.naturalWidth===540&&zodiacArt86.naturalHeight===61){
+        c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+        c.drawImage(zodiacArt86,i*45,0,45,61,x-41,y,82,111);
+    }else{
+        txt(signs[i]+'\uFE0E',x,y+55,48,palette86.horoscope,'center',400);
+    }
+    c.restore();
+}
+"""
+s=replace(s,'function horoscopeIcon(raw,x,y){',zodiac_draw+'function horoscopeIcon(raw,x,y){')
+assert s.count('weatherSprite85.decode()')==2
+s=s.replace('weatherSprite85.decode()','weatherSprite85.decode(),zodiacArt86.decode()')
+for old,new in [
+    ('C.height=horY+269','C.height=horY+373'),
+    ('panel(22,horY,1556,201,cyan','panel(22,horY,1556,305,cyan'),
+    ("if(i)line(x-64,horY+69,x-64,horY+186);txt(s+'\\uFE0E',x,horY+86,31,palette86.horoscope,'center',400);txt(names[i],x,horY+117,20,white,'center',700,122);horoscopeIcon((h[i]||'').trim(),x,horY+153);c.fillStyle='#203659';c.fillRect(x-60,horY+176,120,19);txt(actions[(h[i]||'').trim()]||'—',x,horY+185,17,palette86.horoscope,'center',700,121)",
+     "c.save();rect(x-60,horY+62,120,237,10);c.fillStyle='#0B1934';c.fill();c.strokeStyle='#203659';c.lineWidth=1.5;c.stroke();c.restore();txt(s+'\\uFE0E',x,horY+79,29,palette86.horoscope,'center',400);zodiacFigure86(i,x,horY+97);txt(names[i],x,horY+224,20,white,'center',700,116);horoscopeIcon((h[i]||'').trim(),x,horY+259);txt(actions[(h[i]||'').trim()]||'—',x,horY+288,17,palette86.horoscope,'center',700,116)"),
+    ('horY+223,21','horY+327,21'),
+    ('horY+252,19','horY+356,19')
+]:
+    s=replace(s,old,new)
+p.write_text(s,encoding='utf-8')
+p=base/'test_preview.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
+      '12 zodiac figure tiles decoded': "zodiacArt86.complete && zodiacArt86.naturalWidth===540 && zodiacArt86.naturalHeight===61 && signs.length===12 && draw.toString().includes('zodiacFigure86(i,x,horY+97)')",
+      'dynamic horoscope and safe layout retained': "draw.toString().includes('horoscopeIcon((h[i]') && draw.toString().includes('horY+373') && draw.toString().includes('1556,305,cyan')"
+    })
+    for name,expr in tests.items():""")
+p.write_text(s,encoding='utf-8')
+print('Added twelve zodiac artwork tiles; daily advice remains dynamic.')
