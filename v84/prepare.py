@@ -480,6 +480,45 @@ s=replace(s,'function draw(showWatermark=true){',wish_text85+'\n'+'function draw
 s=replace(s,'wishLines=fullLines(val("prediction"),1490,36.25)',"wishLines=fullLines(val('prediction'),1490,36.25,'italic 700 36.25px Georgia, Liberation Serif, serif')")
 s=replace(s,"wishLines.forEach((l,i)=>txt(l,800,wishY+85+i*40,36.25,white,'center',700,1490))","wishLines.forEach((l,i)=>wishText85(l,800,wishY+85+i*40,36.25,'#E187FF','center',700,1490))")
 
+# Approved weather palette and textured icons cropped from the approved concept.
+weather_sprite85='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'
+weather_raw85=base64.b64decode(weather_sprite85,validate=True)
+assert weather_raw85[:4]==b'RIFF' and weather_raw85[8:12]==b'WEBP' and len(weather_raw85)==int.from_bytes(weather_raw85[4:8],'little')+8
+s=replace(s,art_anchor,art_anchor+"const weatherSprite85=new Image();weatherSprite85.src='data:image/webp;base64,"+weather_sprite85+"';")
+weather_js85=r'''
+function temperatureColor85(value){
+    const v=String(value??'').trim().replace(',','.').replace('−','-');
+    if(!v||!Number.isFinite(Number(v)))return '#C8D5E2';
+    return Number(v)>0?'#F6D58A':Number(v)<0?'#6FE3EE':'#C8D5E2';
+}
+function weather85(code,x,y,slot){
+    const n=Number(code),time=['08:00','14:00','20:00','23:00'][slot];
+    const rise=val('sunrise'),set=val('sunset');
+    const night=/^\d{2}:\d{2}$/.test(rise)&&/^\d{2}:\d{2}$/.test(set)&&(time<rise||time>=set);
+    if(![2,3,4,5].includes(n)||!weatherSprite85.naturalWidth){weather(n,x,y);return}
+    c.save();
+    const index=n===2?(night?2:1):0,precip=n===4||n===5;
+    c.drawImage(weatherSprite85,index*36,0,36,24,x-44,y-(precip?35:27),88,58);
+    if(precip){
+        for(let j=-1;j<=1;j++){
+            let xx=x+j*20,yy=y+28;
+            if(n===5){
+                c.strokeStyle='#ECF8FF';c.lineWidth=1.8;
+                for(let k=0;k<3;k++){let t=k*Math.PI/3;c.beginPath();c.moveTo(xx-5*Math.cos(t),yy-5*Math.sin(t));c.lineTo(xx+5*Math.cos(t),yy+5*Math.sin(t));c.stroke()}
+            }else{
+                let g=c.createLinearGradient(xx,yy-7,xx,yy+6);g.addColorStop(0,'#D2F5FF');g.addColorStop(1,'#318DE8');c.fillStyle=g;c.beginPath();c.moveTo(xx,yy-8);c.bezierCurveTo(xx+11,yy+5,xx-11,yy+5,xx,yy-8);c.fill();
+            }
+        }
+    }
+    c.restore();
+}
+'''
+s=replace(s,'function weather(i,x,y){',weather_js85+'function weather(i,x,y){')
+s=replace(s,"c.translate(x,522);c.scale(1.18,1.18);weather(val('w'+i),0,0)","c.translate(x,512);c.scale(1.18,1.18);weather85(val('w'+i),0,0,i)")
+s=replace(s,"number(signed(val('t'+i)),x,570,56)","number(signed(val('t'+i)),x,570,56,'center',170,temperatureColor85(val('t'+i)))")
+s=replace(s,"txt('Відч. '+signed(val('feel'+i)),x,615,30,'#d0deef','center')","txt('Відч. '+signed(val('feel'+i)),x,615,30,temperatureColor85(val('feel'+i)),'center')")
+s=replace(s,'...art.map(i=>i.decode())','...art.map(i=>i.decode()),weatherSprite85.decode()')
+
 p.write_text(s,encoding='utf-8')
 
 # Keep all existing source validation; version the candidate only.
@@ -743,6 +782,7 @@ s=replace(s,"title.toString().includes('700 \u0024{size}px Montserrat')","title.
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'approved Georgia numeric fonts': "number.toString().includes('Georgia') && outage84.toString().includes('Georgia') && kpValue85.toString().includes('Georgia') && txt.toString().includes('Montserrat')",
+      'approved weather visuals': "temperatureColor85('2')==='#F6D58A' && temperatureColor85('-2')==='#6FE3EE' && temperatureColor85('0')==='#C8D5E2' && temperatureColor85('')==='#C8D5E2' && draw.toString().includes('weather85') && draw.toString().includes('temperatureColor85')",
       'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('Georgia')",
       'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
       'approved natural lunar phases': "['Молодик','Зростаючий серп','Перша чверть','Зростаючий Місяць','Повня','Спадний Місяць','Остання чверть','Спадний серп'].every((p,i)=>moonIndex85(p)===i) && moonIndex85('')===-1 && moonArt85.naturalWidth===64 && draw.toString().includes('moonDisc85') && draw.toString().includes('duration()')",
