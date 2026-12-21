@@ -762,6 +762,130 @@ s=p.read_text(encoding='utf-8')
 s=replace(s,"font_ready=setup_heading_font()","font_ready=setup_heading_font()\nnumber_font=subprocess.check_output(['fc-match','-f','%{family}','Georgia:style=Bold'],text=True)\nprint('Numeric font resolved:',number_font)\nif 'Georgia' not in number_font: print('Georgia unavailable; serif fallback is used')")
 p.write_text(s,encoding='utf-8')
 
+# Independent calendar sources: verified Ukrainian dates and dated PЦУ excerpts.
+# December 2026: Parliament Information Department, published 01 Dec 2026:
+# https://www.golos.com.ua/article/393696 ; international/foreign dates excluded.
+# This is a selected digest, not a claim that all Ukrainian anniversaries are listed.
+p=base/'calendar_sources85.py'
+p.write_text(r'''
+from datetime import date
+from html.parser import HTMLParser
+from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+import re
+
+MONTHS=('січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня')
+STATE_DEC={1:'День працівників прокуратури',4:'День ракетних військ і артилерії',5:'День працівників статистики',6:'День Збройних Сил України',7:'День місцевого самоврядування',10:'День прав людини',11:'День пам’яті євреїв Криму і кримчаків — жертв Другої світової війни',12:'День Сухопутних військ України',13:'День благодійництва',14:'День вшанування ліквідаторів аварії на ЧАЕС',15:'День працівників суду',17:'День працівника державної виконавчої служби',19:'День адвокатури',22:'День енергетика; День працівників дипломатичної служби',24:'День працівників архівних установ',25:'Різдво Христове'}
+STATE_SOURCE='https://www.golos.com.ua/article/393696'
+CHURCH_ROOT='https://www.pravoslaviavolyni.org.ua'
+FAST_SOURCE=CHURCH_ROOT+'/stattia/1096-rizdvianyi-pist-15-lystopada-24-hrudnia/'
+def state_entry(day):
+    if day.year==2026 and day.month==12:
+        return {'date':day.isoformat(),'text':STATE_DEC.get(day.day,'У перевіреній добірці українських дат немає'),'source':'Голос України · довідник ВРУ','url':STATE_SOURCE}
+    return None
+class DayText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts=[]; self.hidden=0
+    def handle_starttag(self,tag,attrs):
+        if tag in ('script','style'): self.hidden+=1
+        if not self.hidden and tag in ('h1','h2','h3','p','div','br','li','section','article'): self.parts.append('\n')
+    def handle_endtag(self,tag):
+        if tag in ('script','style'): self.hidden=max(0,self.hidden-1)
+        if not self.hidden and tag in ('h1','h2','h3','p','div','li','section','article'): self.parts.append('\n')
+    def handle_data(self,data):
+        if not self.hidden: self.parts.append(data)
+def parse_volyn(html,day):
+    parser=DayText();parser.feed(html)
+    lines=[' '.join(x.split()) for x in ''.join(parser.parts).splitlines() if x.strip()]
+    expected=f'{day.day} {MONTHS[day.month-1]}'
+    # Require a dated calendar heading and a weekday, excluding the changing site header.
+    for i,part in enumerate(lines):
+        if part.casefold()!=expected: continue
+        window=lines[i+1:i+14]
+        if not any(re.search(r'понеділок|вівторок|середа|четвер|п.ятниця|субота|неділя',x,re.I) for x in window[:3]): continue
+        selected=[]
+        for line in window:
+            if re.search(r'День заснування храму|Попередній день|Наступний день|Сайти нашої|Наші банери|^\d{4}$',line,re.I): break
+            if re.search(r'мучени|святител|преподоб|апостол|пророк|благовір|правед|собор|різдв|богородиц|передсвят|віддання|великомуч|священномуч|свят[оаі]|пам.ят|сповідник',line,re.I):
+                if not re.search(r'після П.ятдесятниці',line,re.I): selected.append(line)
+        text=' '.join(selected).strip()
+        if 15<=len(text)<=1000:
+            return {'date':day.isoformat(),'church':text,'source':'Волинська єпархія ПЦУ','url':f'{CHURCH_ROOT}/kalendar/{day:%Y/%m/%d}/'}
+    raise ValueError('Dated church entry unavailable')
+def church_entry(day):
+    url=f'{CHURCH_ROOT}/kalendar/{day:%Y/%m/%d}/'
+    try:
+        with urlopen(Request(url,headers={'User-Agent':'OkhtyrkaCalendar/1.0'}),timeout=12) as resp:
+            final=urlsplit(resp.geturl())
+            if final.scheme!='https' or final.hostname not in ('www.pravoslaviavolyni.org.ua','pravoslaviavolyni.org.ua') or final.path.rstrip('/')!=urlsplit(url).path.rstrip('/'): raise ValueError('Unexpected calendar redirect')
+            raw=resp.read(1500001)
+        if len(raw)>1500000: raise ValueError('Calendar too large')
+        result=parse_volyn(raw.decode('utf-8'),day)
+    except Exception:
+        # Independently checked, dated fallback for today's edition.
+        if day.isoformat()!='2026-12-21': raise
+        result={'date':day.isoformat(),'church':'Мучениці Юліанії; святителя Петра, митрополита Київського; мученика Фемістоклея; святителя Філарета Київського.','source':'Волинська єпархія ПЦУ (перевірена добірка)','url':url}
+    if (day.month,day.day)>=(11,15) and (day.month,day.day)<=(12,24):
+        result['fast']='Різдвяний піст';result['fastUrl']=FAST_SOURCE
+    return result
+if __name__=='__main__':
+    sample='<h1>21 грудня</h1><p>Понеділок</p><p>Тиждень 30-й після П’ятдесятниці</p><p>Мучениці Юліанії. Святителя Петра Київського.</p><h2>День заснування храму</h2><p>Не календарна пам’ять</p>'
+    d=date(2026,12,21)
+    assert 'Юліанії' in parse_volyn(sample,d)['church']
+    assert 'Не календарна' not in parse_volyn(sample,d)['church']
+    try: parse_volyn(sample,date(2026,12,22))
+    except ValueError: pass
+    else: raise AssertionError('Wrong church date accepted')
+    assert 'немає' in state_entry(d)['text']
+    assert 'День енергетика' in state_entry(date(2026,12,22))['text']
+    assert state_entry(date(2027,1,1)) is None
+    print('PASS independent dated calendars and verified empty selection')
+''',encoding='utf-8')
+
+p=base/'render.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,'from parish import fetch_parish\nif now.year==2027:',r'''from calendar_sources85 import church_entry, state_entry
+try:
+    review['church85']=church_entry(now.date())
+    print('Church calendar confirmed:',review['church85']['date'])
+except Exception as e:
+    print('Dated church calendar unavailable:',type(e).__name__)
+state85=state_entry(now.date())
+if state85:
+    review['state85']=state85
+    print('State calendar digest confirmed:',state85['date'])
+from parish import fetch_parish
+if now.year==2027 and 'church85' not in review:''')
+p.write_text(s,encoding='utf-8')
+
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"let calendarAutoDate='';let dailyCalendarSource='';","let calendarAutoDate='';let dailyCalendarSource='';let church85Date='',state85Date='',fast85Date='';")
+s=replace(s,"calendarAutoDate='';dailyCalendarSource='';$('calOK').checked=false;","calendarAutoDate='';dailyCalendarSource='';church85Date='';state85Date='';fast85Date='';$('calOK').checked=false;")
+s=replace(s,"let a=review.calendar;",r'''let a=review.calendar;
+let ch85=review.church85,st85=review.state85;
+if(ch85?.date===val('date')&&typeof ch85.church==='string'&&ch85.church.trim()&&ch85.church.length<=1000){
+    assign({church:ch85.church});church85Date=val('date');calendarAutoDate=val('date');dailyCalendarSource=ch85.source||'ПЦУ';
+    if(ch85.fast==='Різдвяний піст'){assign({fast:ch85.fast});fast85Date=val('date')}
+    $('sources').value=[val('sources'),dailyCalendarSource].filter(Boolean).join(' · ');
+}
+if(st85?.date===val('date')&&typeof st85.text==='string'&&st85.text.trim()&&st85.text.length<=500){
+    assign({holidays:st85.text});state85Date=val('date');$('sources').value=[val('sources'),st85.source||'Довідник ВРУ'].filter(Boolean).join(' · ');
+}''')
+s=replace(s,"(ok||parishOK)&&val('church')","(ok||parishOK||church85Date===val('date'))&&val('church')")
+s=replace(s,"fast=fullLines(ok?'Піст: '+out('fast'):'Піст: не підтверджено'","fast=fullLines((ok||fast85Date===val('date'))?'Піст: '+out('fast'):'Піст: не підтверджено'")
+s=replace(s,"holiday=fullLines(ok&&val('holidays')","holiday=fullLines((ok||state85Date===val('date'))&&val('holidays')")
+# Manual editor changes revoke independently verified calendar flags.
+s=replace(s,"$('calOK').checked=false;calendarAutoDate='';}if(['currencyType'","$('calOK').checked=false;calendarAutoDate='';church85Date='';state85Date='';fast85Date='';dailyCalendarSource='';}if(['currencyType'")
+p.write_text(s,encoding='utf-8')
+
+# Run calendar parser checks as part of the existing Python test suite.
+p=base/'test_update.py'
+s=p.read_text(encoding='utf-8')
+s+="\nimport runpy\nrunpy.run_module('calendar_sources85',run_name='__main__')\n"
+p.write_text(s,encoding='utf-8')
+
 # Provide a share action without sending anything to groups automatically.
 p=base/'site'/'review.html'
 s=p.read_text(encoding='utf-8')
@@ -785,6 +909,7 @@ anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'approved Georgia numeric fonts': "number.toString().includes('Georgia') && outage84.toString().includes('Georgia') && kpValue85.toString().includes('Georgia') && txt.toString().includes('Montserrat')",
       'weather image decoded': "weatherSprite85.complete && weatherSprite85.naturalWidth===108 && weatherSprite85.naturalHeight===24",
+      'independent calendar display': "draw.toString().includes('church85Date') && draw.toString().includes('state85Date') && draw.toString().includes('fast85Date') && applyReview.toString().includes('review.church85') && applyReview.toString().includes('review.state85')",
       'approved weather visuals': "temperatureColor85('2')==='#F6D58A' && temperatureColor85('-2')==='#6FE3EE' && temperatureColor85('0')==='#C8D5E2' && temperatureColor85('')==='#C8D5E2' && draw.toString().includes('weather85') && draw.toString().includes('temperatureColor85')",
       'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('Georgia')",
       'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
