@@ -517,7 +517,9 @@ s=replace(s,'function weather(i,x,y){',weather_js85+'function weather(i,x,y){')
 s=replace(s,"c.translate(x,522);c.scale(1.18,1.18);weather(val('w'+i),0,0)","c.translate(x,512);c.scale(1.18,1.18);weather85(val('w'+i),0,0,i)")
 s=replace(s,"number(signed(val('t'+i)),x,570,56)","number(signed(val('t'+i)),x,570,56,'center',170,temperatureColor85(val('t'+i)))")
 s=replace(s,"txt('Відч. '+signed(val('feel'+i)),x,615,30,'#d0deef','center')","txt('Відч. '+signed(val('feel'+i)),x,615,30,temperatureColor85(val('feel'+i)),'center')")
-s=replace(s,'...art.map(i=>i.decode())','...art.map(i=>i.decode()),weatherSprite85.decode()')
+# Both browser entry points must decode the new sprite before rendering.
+assert s.count('...art.map(i=>i.decode())')==2, 'Unexpected image-loading entry points'
+s=s.replace('...art.map(i=>i.decode())','...art.map(i=>i.decode()),weatherSprite85.decode()')
 
 p.write_text(s,encoding='utf-8')
 
@@ -782,6 +784,7 @@ s=replace(s,"title.toString().includes('700 \u0024{size}px Montserrat')","title.
 anchor="    for name,expr in tests.items():"
 s=replace(s,anchor,"""    tests.update({
       'approved Georgia numeric fonts': "number.toString().includes('Georgia') && outage84.toString().includes('Georgia') && kpValue85.toString().includes('Georgia') && txt.toString().includes('Montserrat')",
+      'weather image decoded': "weatherSprite85.complete && weatherSprite85.naturalWidth===108 && weatherSprite85.naturalHeight===24",
       'approved weather visuals': "temperatureColor85('2')==='#F6D58A' && temperatureColor85('-2')==='#6FE3EE' && temperatureColor85('0')==='#C8D5E2' && temperatureColor85('')==='#C8D5E2' && draw.toString().includes('weather85') && draw.toString().includes('temperatureColor85')",
       'approved project heading font': "title.toString().includes('Playfair Display') && panel.toString().includes('Playfair Display') && draw.toString().includes('title(s,x-85,432,170,28,white)') && txt.toString().includes('Montserrat') && number.toString().includes('Georgia')",
       'approved sunrise sunset colors': "draw.toString().includes('lowY+82,36,') && draw.toString().includes('lowY+114,36,') && draw.toString().includes('#F6D58A') && draw.toString().includes('#C8D5E2') && draw.toString().includes('sunMark85')",
