@@ -935,3 +935,105 @@ s=replace(s,anchor,"""    tests.update({
 """+anchor)
 p.write_text(s,encoding='utf-8')
 print('Prepared v8.4 candidate; live files unchanged; approved header included:',header.exists())
+
+
+
+# Sapphire & Pearl: approved unified palette, applied after the existing layout patches.
+# Keep approved raster header, flag artwork, weather sprites and calendar icons intact.
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"const white='#f4f0e7',gold='#e6c88f',cyan='#d5bd93',purple='#c6ab80';",r"""const white='#F4F1FF',gold='#FFE17A',cyan='#8AD8FF',purple='#B8A4FF';
+const palette86=Object.freeze({background:'#071326',panel:'#101F3D',border:'#203659',silver:'#AAB9D0',pearl:'#F4F1FF',date:'#E7D3A2',weather:'#8AD8FF',currency:'#9CE6C2',magnetic:'#FFAB80',power:'#FFD078',horoscope:'#B8A4FF',holidays:'#F5B1CB',church:'#DDD0B4',names:'#9DE4DC',wish:'#E3B5FF',normal:'#65E5A3',attention:'#FFE17A',elevated:'#FFAA60',danger:'#FF6475',missing:'#A0AFC5'});
+function sectionAccent86(t){if(t==='Відключення світла')return palette86.power;if(t==='Прогноз погоди в Охтирці')return palette86.weather;if(t==='Курс валют')return palette86.currency;if(t==='Магнітні бурі')return palette86.magnetic;if(t==='Сонце і Місяць')return palette86.date;if(t==='Церковний календар')return palette86.church;if(t==='Свята та пам’ятні дати')return palette86.holidays;if(t.startsWith('Іменини'))return palette86.names;if(t==='Побажання дня')return palette86.wish;if(t.startsWith('Гороскоп'))return palette86.horoscope;return palette86.pearl;}
+""")
+# Repaint only Canvas design functions; never replace embedded image payloads or API values.
+for old,new in [
+    ("g.addColorStop(0,'#1b2a3b');g.addColorStop(.5,'#142334');g.addColorStop(1,'#111e2b')","g.addColorStop(0,'#142746');g.addColorStop(.5,'#101F3D');g.addColorStop(1,'#0C1932')"),
+    ("c.strokeStyle=(x===22&&y===343&&w===1556)?'#6C86A3':'#9f8967'","c.strokeStyle=palette86.border"),
+    ("col='#586474'","col='#203659'"),
+    ("g.addColorStop(0,'#304154');g.addColorStop(1,'#152332')","g.addColorStop(0,'#203659');g.addColorStop(1,'#101F3D')"),
+    ("c.strokeStyle=t==='Відключення світла'?'#6C86A3':'#c8ae83'","c.strokeStyle=sectionAccent86(t)+'90'"),
+    ("t==='Відключення світла'?'#FFD27A':'#f6f0e3'","sectionAccent86(t)"),
+    ("color='#f6f0e3'","color='#F4F1FF'"),
+    ("color='#f7f3eb'","color='#F4F1FF'"),
+    ("bg.addColorStop(0,'#0b1928');bg.addColorStop(.6,'#101b2b');bg.addColorStop(1,'#101c28')","bg.addColorStop(0,'#071326');bg.addColorStop(.6,'#0B1934');bg.addColorStop(1,'#101F3D')"),
+    ("number(day.toLocaleUpperCase('uk-UA'),410,283,60,'center',710)","number(day.toLocaleUpperCase('uk-UA'),410,283,60,'center',710,'#E7D3A2')"),
+    ("1190,283,60,'center',710)","1190,283,60,'center',710,'#E7D3A2')"),
+    ("'#c7ab8070'","'#203659'"),
+    ("c.fillStyle='#223345'","c.fillStyle='#162B49'"),
+    ("c.fillStyle='#FFB347';let w=c.measureText(v).width","c.fillStyle='#FFD078';let w=c.measureText(v).width"),
+    ("powerMetrics.queue,'#6FE3EE'","powerMetrics.queue,'#E7D3A2'"),
+    ("powerMetrics.total,'#FFFFFF'","powerMetrics.total,'#F4F1FF'"),
+    ("c.globalAlpha=.035;c.drawImage(seal","c.globalAlpha=.05;c.drawImage(seal"),
+    ("36.25,'#E187FF','center'","36.25,'#E3B5FF','center'"),
+    ("txt('Купівля',337,883,26,'#6FE3EE'","txt('Купівля',337,883,26,'#9CE6C2'"),
+    ("txt('Продаж',609,883,26,'#FFB347'","txt('Продаж',609,883,26,'#F4F1FF'"),
+    ("number(out(key+'1'),300,y,43,'center',9999,'#6FE3EE');number(out(key+'2'),570,y,43,'center',9999,'#FFB347')","number(out(key+'1'),300,y,43,'center',9999,'#9CE6C2');number(out(key+'2'),570,y,43,'center',9999,'#F4F1FF')"),
+    ("'#FF8585':d.startsWith('=')?'#AAB8CC':'#72E5AE'):'#AAB8CC'","'#FF6475':d.startsWith('=')?'#AAB9D0':'#65E5A3'):'#A0AFC5'"),
+    ("return Number(v)>0?'#F6D58A':Number(v)<0?'#6FE3EE':'#C8D5E2'","return Number(v)>0?'#E7D3A2':Number(v)<0?'#8AD8FF':'#AAB9D0'"),
+    ("return '#C8D5E2';","return '#A0AFC5';"),
+    ("color:'#C8D5E2',label:'Немає даних'","color:'#A0AFC5',label:'Немає даних'"),
+    ("['#32DD91','#F6C84B','#FFB347','#FF8A42','#FF655E','#E74646','#C644A2']","['#65E5A3','#FFE17A','#FFAA60','#FF965A','#FF6475','#F05A71','#D87AC8']"),
+    ("c.fillStyle='#C8D5E2';c.fillText('Kp'","c.fillStyle='#AAB9D0';c.fillText('Kp'"),
+    ("a:'#33415f'","a:'#203659'"),
+    ("txt(s+'\\uFE0E',x,horY+86,31,white","txt(s+'\\uFE0E',x,horY+86,31,palette86.horoscope"),
+    ("c.fillStyle='#162637'","c.fillStyle='#203659'"),
+    ("horY+185,17,gold","horY+185,17,palette86.horoscope")
+]:
+    s=replace(s,old,new)
+# Secondary text and warnings across the actual draw function (not data parsing).
+start=s.index('function draw(showWatermark=true){')
+end=s.index('const weatherIds=',start)
+draw_code=s[start:end]
+for old,new in {
+    '#C8D5E2':'#AAB9D0','#bbc5d1':'#AAB9D0','#c5cdd6':'#AAB9D0','#bcc8df':'#AAB9D0','#c4d7ec':'#AAB9D0',
+    '#e1ca89':'#FFE17A','#ffe68a':'#FFE17A','#F6D58A':'#E7D3A2',
+}.items():
+    draw_code=draw_code.replace(old,new)
+s=s[:start]+draw_code+s[end:]
+# Use the same sapphire family in the editor, without altering sizing or controls.
+style_start=s.index('<style>');style_end=s.index('</style>',style_start)
+css=s[style_start:style_end]
+for old,new in {'#0b1128':'#071326','#f7f8ff':'#F4F1FF','#c6d1e8':'#AAB9D0','#445577':'#203659','#121c36':'#101F3D','#0a1329':'#101F3D','#46577d':'#203659','#80dfff':'#8AD8FF','#ffdf82':'#FFE17A'}.items():
+    css=css.replace(old,new)
+s=s[:style_start]+css+s[style_end:]
+p.write_text(s,encoding='utf-8')
+
+# The viewer is generated from this source, not edited after publication.
+p=base/'site'/'review.html'
+s=p.read_text(encoding='utf-8')
+head_end=s.index('</style>')
+head=s[:head_end]
+for old,new in {'#0b1530':'#071326','#f0f4ff':'#F4F1FF','#ffe096':'#FFE17A','#19233e':'#101F3D','#ffdc83':'#FFE17A','#c8a34e':'#FFD078','#193759':'#203659','#69c7df':'#8AD8FF','#bac8df':'#AAB9D0'}.items():
+    head=head.replace(old,new)
+p.write_text(head+s[head_end:],encoding='utf-8')
+
+# Update palette-specific expectations only. All source, geometry, date and safety tests remain.
+p=base/'test_preview.py'
+s=p.read_text(encoding='utf-8')
+test_colors={
+ 'approved weather visuals':{'#F6D58A':'#E7D3A2','#6FE3EE':'#8AD8FF',"temperatureColor85('0')==='#C8D5E2'":"temperatureColor85('0')==='#AAB9D0'","temperatureColor85('')==='#C8D5E2'":"temperatureColor85('')==='#A0AFC5'"},
+ 'approved sunrise sunset colors':{'#F6D58A':'#E7D3A2','#C8D5E2':'#AAB9D0'},
+ 'approved magnetic storm colors':{'#32DD91':'#65E5A3','#F6C84B':'#FFE17A','#FFB347':'#FFAA60','#FF8A42':'#FF965A','#FF655E':'#FF6475','#E74646':'#F05A71','#C644A2':'#D87AC8','#C8D5E2':'#AAB9D0'},
+ 'approved currency colors':{'#6FE3EE':'#9CE6C2','#FFB347':'#F4F1FF','#FF8585':'#FF6475','#72E5AE':'#65E5A3','#AAB8CC':'#AAB9D0'},
+ 'adaptive orange outage times':{'#FFB347':'#FFD078'},
+ 'approved electricity palette':{'#6FE3EE':'#E7D3A2','#FFFFFF':'#F4F1FF','#223345':'#162B49','#C8D5E2':'#AAB9D0',"panel.toString().includes('#FFD27A')":"sectionAccent86('Відключення світла')==='#FFD078'","panel.toString().includes('#6C86A3')":"panel.toString().includes('sectionAccent86')","box.toString().includes('#6C86A3')":"box.toString().includes('palette86.border')"},
+ 'approved italic wish text':{'#E187FF':'#E3B5FF'}
+}
+lines=s.splitlines(keepends=True)
+for name,mapping in test_colors.items():
+    found=[i for i,line in enumerate(lines) if "'"+name+"':" in line]
+    assert len(found)==1, 'Missing palette test '+name
+    i=found[0]
+    for old,new in mapping.items():
+        assert old in lines[i], (name,old)
+        lines[i]=lines[i].replace(old,new)
+s=''.join(lines)
+s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
+      'Sapphire Pearl section accents': "['Відключення світла','Прогноз погоди в Охтирці','Курс валют','Магнітні бурі','Сонце і Місяць','Церковний календар','Свята та пам’ятні дати','Іменини','Побажання дня','Гороскоп на сьогодні · розважальна рубрика'].map(sectionAccent86).join() === ['#FFD078','#8AD8FF','#9CE6C2','#FFAB80','#E7D3A2','#DDD0B4','#F5B1CB','#9DE4DC','#E3B5FF','#B8A4FF'].join()",
+      'Sapphire Pearl background and readable text': "palette86.background==='#071326' && palette86.panel==='#101F3D' && white==='#F4F1FF' && draw.toString().includes('#071326') && box.toString().includes('#101F3D')",
+      'Sapphire Pearl missing and alert states': "kpStyle85('').color==='#A0AFC5' && kpStyle85(3).color==='#65E5A3' && kpStyle85(4).color==='#FFE17A' && kpStyle85(5).color==='#FFAA60' && kpStyle85(7).color==='#FF6475'"
+    })
+    for name,expr in tests.items():""")
+p.write_text(s,encoding='utf-8')
+print('Sapphire & Pearl palette applied; source verification and publication gates unchanged.')
