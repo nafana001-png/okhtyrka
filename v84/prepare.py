@@ -1084,3 +1084,43 @@ s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
     for name,expr in tests.items():""")
 p.write_text(s,encoding='utf-8')
 print('Added twelve zodiac artwork tiles; daily advice remains dynamic.')
+
+
+# Calendar row: 15% smaller base height, independent font fitting for each panel.
+# Preserve equal-height cards, all text, and every source-verification condition.
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+calendar_fit86=r"""
+function calendarFit86(primary,secondary,isChurch){
+    const base=140,top=isChurch?88:70,bottom=8;
+    let result;
+    for(let size=32;size>=20;size--){
+        const secondarySize=Math.max(18,Math.round(size*26/32));
+        const lines=fullLines(primary,720,size);
+        const subLines=secondary?fullLines(secondary,720,secondarySize):[];
+        const step=Math.ceil(size*1.16),subStep=Math.ceil(secondarySize*1.16);
+        const gap=subLines.length?2:0;
+        const needed=top+lines.length*step+gap+subLines.length*subStep+bottom;
+        result={size,secondarySize,lines,subLines,step,subStep,top,gap,needed,height:Math.max(base,needed)};
+        if(needed<=base)break;
+    }
+    return result;
+}
+"""
+s=replace(s,'function draw(showWatermark=true){',calendar_fit86+'function draw(showWatermark=true){')
+s=replace(s,'let calH=Math.max(165,120+church.length*37+fast.length*31,104+holiday.length*37)',"let churchFit=calendarFit86(church.join(' '),fast.join(' '),true),holidayFit=calendarFit86(holiday.join(' '),'',false),calH=Math.max(churchFit.height,holidayFit.height)")
+s=replace(s,"405,calY+82,22,'#FFE17A'","405,calY+75,18,'#FFE17A'")
+s=replace(s,"church.forEach((l,i)=>txt(l,405,calY+116+i*37,32,white,'center',700,720))","churchFit.lines.forEach((l,i)=>txt(l,405,calY+churchFit.top+(i+.5)*churchFit.step,churchFit.size,white,'center',700,720))")
+s=replace(s,"fast.forEach((l,i)=>txt(l,405,calY+122+church.length*37+i*31,26,white,'center',700,720))","churchFit.subLines.forEach((l,i)=>txt(l,405,calY+churchFit.top+churchFit.lines.length*churchFit.step+churchFit.gap+(i+.5)*churchFit.subStep,churchFit.secondarySize,white,'center',700,720))")
+s=replace(s,"holiday.forEach((l,i)=>txt(l,1190,calY+110+i*37,32,white,'center',700,720))","holidayFit.lines.forEach((l,i)=>txt(l,1190,calY+holidayFit.top+(i+.5)*holidayFit.step,holidayFit.size,white,'center',700,720))")
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_preview.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
+      'calendar independent adaptive typography and 15 percent base reduction': "(()=>{let a=calendarFit86('Різдво Христове','',false),b=calendarFit86('Святителя Петра','Різдвяний піст',true),long='Пам’ять святителя та преподобного '.repeat(40).trim(),d=calendarFit86(long,'Різдвяний піст',true),e=calendarFit86(long,'',false);return a.height===140&&a.size===32&&b.height>=140&&d.height>140&&d.size===20&&e.height>140&&e.size===20&&[a,b,d,e].every(m=>m.needed<=m.height&&m.size>=20&&m.secondarySize>=18)&&d.lines.join(' ')===long&&e.lines.join(' ')===long&&calendarFit86('Різдво Христове','',false).size===a.size})()",
+      'calendar panels share height but not text sizing': "draw.toString().includes('Math.max(churchFit.height,holidayFit.height)')&&draw.toString().includes('churchFit.size,white')&&draw.toString().includes('holidayFit.size,white')"
+    })
+    for name,expr in tests.items():""")
+p.write_text(s,encoding='utf-8')
+print('Calendar minimum 140px; independent body font fitting and safe overflow expansion.')
