@@ -1124,3 +1124,95 @@ s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
     for name,expr in tests.items():""")
 p.write_text(s,encoding='utf-8')
 print('Calendar minimum 140px; independent body font fitting and safe overflow expansion.')
+
+
+# Approved sculptural zodiac style 6 + inspiration library style 5.
+# All 36 messages are paired with cropped original art; 12 signs in one row.
+# Preserve the existing 305px height, 1556px width and all other panels.
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+inspiration_assets87=json.loads((ROOT/'v84'/'inspiration_assets.json').read_text(encoding='utf-8'))
+for key,digest in {
+    'scenes':'93dc10c2f45687a728cbb4269d436af00967182a4a164107cc3f969a1d6b2a1b',
+    'signs':'311ef05d0d593de0d61ea141ac1dd82fba7b086ee1927ea718a0322c6c61dae6'
+}.items():
+    raw=base64.b64decode(inspiration_assets87[key],validate=True)
+    assert hashlib.sha256(raw).hexdigest()==digest, 'Approved horoscope artwork integrity failed: '+key
+    assert raw[:4]==b'RIFF' and raw[8:12]==b'WEBP'
+inspiration_messages87=[
+    'Відкрийте серце для тепла.','Почуття потребують уваги.','Дім і рідні — ваша сила.','Зробіть крок назустріч.','Щирість зближує серця.','Подаруйте близьким тепло.',
+    'Перед вами нові можливості.','Помічайте маленькі дива.','Попереду світла смуга.','Рішення ближче, ніж здається.','Дозвольте собі мріяти.','Сьогодні — новий початок.',
+    'Цінуйте плоди своєї праці.','Не пропустіть можливість.','Терпіння приносить плоди.','Зміцнюйте те, що маєте.','Зважуйте свої витрати.','Бережіть набуте.',
+    'Крок за кроком до мети.','Сміливо рухайтеся вперед.','Не втрачайте напрямку.','Підніміться над сумнівами.','Вірте у власні сили.','Нова ідея може надихнути.',
+    'Знайдіть спокій у собі.','Відпустіть зайві турботи.','Насолодіться миттю спокою.','Прислухайтеся до себе.','Зберігайте рівновагу.','Дбайте про свої сили.',
+    'Світло починається з надії.','Цінуйте затишок дому.','Відкривайте нові знання.','Розширюйте свої обрії.','Не бійтеся мріяти сміливо.','Зміни починаються з кроку.'
+]
+assert len(inspiration_messages87)==36 and len(set(inspiration_messages87))==36
+inspiration_js87="const inspirationScenes87=new Image(),inspirationSigns87=new Image();inspirationScenes87.src='data:image/webp;base64,"+inspiration_assets87['scenes']+"';inspirationSigns87.src='data:image/webp;base64,"+inspiration_assets87['signs']+"';\nconst inspiration87=Object.freeze("+json.dumps(inspiration_messages87,ensure_ascii=False)+");\n"
+s=replace(s,art_anchor,art_anchor+inspiration_js87)
+inspiration_draw87=r"""
+function inspirationForDate87(date){
+    const t=Date.parse(date+'T00:00:00Z');
+    const day=Number.isFinite(t)?Math.floor(t/86400000):0;
+    const k=((day%36)+36)%36;
+    // Across three days use all 36 images; each sign gets every message over 36 days.
+    // Coprime permutation mixes themes without repeating within the same edition.
+    return Array.from({length:12},(_,i)=>(((k%3)*12+(i+Math.floor(k/3))%12)*13+7)%36);
+}
+function inspirationFont87(size){return 'italic 700 '+size+'px "Playfair Display", Georgia, serif'}
+function inspirationFit87(v,width=110,height=58,max=20,min=14){
+    c.save();let result;
+    for(let size=max;size>=min;size--){
+        const font=inspirationFont87(size);
+        c.font=font;
+        const lines=fullLines(v,width,size,font),step=Math.ceil(size*1.12);
+        const wide=Math.max(0,...lines.map(l=>c.measureText(l).width));
+        result={font,size,lines,step,height:lines.length*step,wide};
+        if(result.height<=height&&wide<=width)break;
+    }
+    c.restore();return result;
+}
+function inspirationText87(v,x,y,w,h,max,min){
+    const m=inspirationFit87(v,w,h,max,min);
+    c.save();c.font=m.font;c.textAlign='center';c.textBaseline='middle';c.fillStyle=white;
+    const scale=Math.min(1,h/Math.max(1,m.height),w/Math.max(1,m.wide));
+    c.translate(x,y+h/2);c.scale(scale,scale);
+    m.lines.forEach((l,i)=>c.fillText(l,0,(i+.5)*m.step-m.height/2));
+    c.restore();
+}
+function inspirationTile87(img,idx,sw,sh,x,y,w,h){
+    if(!img.complete||!img.naturalWidth)return false;
+    c.save();rect(x,y,w,h,6);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(img,(idx%6)*sw,Math.floor(idx/6)*sh,sw,sh,x,y,w,h);c.restore();return true;
+}
+function inspirationCard87(i,x,y,id){
+    c.save();rect(x-60,y+62,120,237,10);c.fillStyle='#0B1934';c.fill();c.strokeStyle='#203659';c.lineWidth=1.5;c.stroke();c.restore();
+    txt(signs[i]+'\uFE0E',x,y+76,25,['#FFD078','#9CE6C2','#8AD8FF','#8AD8FF','#FFD078','#9CE6C2','#B8A4FF','#E3B5FF','#FFD078','#9CE6C2','#8AD8FF','#B8A4FF'][i],'center',400);
+    if(!inspirationTile87(inspirationSigns87,i,36,36,x-36,y+88,72,72))zodiacFigure86(i,x,y+89);
+    inspirationText87(names[i],x,y+160,112,20,21,13);
+    inspirationTile87(inspirationScenes87,id,36,25,x-52,y+183,104,58);
+    inspirationText87(inspiration87[id],x,y+242,110,53,20,14);
+}
+"""
+s=replace(s,'function horoscopeIcon(raw,x,y){',inspiration_draw87+'function horoscopeIcon(raw,x,y){')
+assert s.count('zodiacArt86.decode()')==2
+s=s.replace('zodiacArt86.decode()','zodiacArt86.decode(),inspirationScenes87.decode(),inspirationSigns87.decode()')
+s=replace(s,"$('horoscope').value=horoscopeThemes(seed).join(', ')","$('horoscope').value=inspirationForDate87(val('date')).map(i=>inspiration87[i]).join(' | ')")
+s=replace(s,'12 тем через кому<input id="horoscope">','12 послань дня (автоматично)<input id="horoscope" readonly>')
+s=replace(s,"panel(22,horY,1556,305,cyan,'Гороскоп на сьогодні · розважальна рубрика',7);let h=val('horoscope').split(',');","panel(22,horY,1556,305,cyan,'Гороскоп • Натхнення дня · розважальна рубрика',7);let h=inspirationForDate87(val('date'));")
+s=replace(s,"c.save();rect(x-60,horY+62,120,237,10);c.fillStyle='#0B1934';c.fill();c.strokeStyle='#203659';c.lineWidth=1.5;c.stroke();c.restore();txt(s+'\\uFE0E',x,horY+79,29,palette86.horoscope,'center',400);zodiacFigure86(i,x,horY+97);txt(names[i],x,horY+224,20,white,'center',700,116);horoscopeIcon((h[i]||'').trim(),x,horY+259);txt(actions[(h[i]||'').trim()]||'—',x,horY+288,17,palette86.horoscope,'center',700,116)","inspirationCard87(i,x,horY,h[i])")
+p.write_text(s,encoding='utf-8')
+
+p=base/'test_preview.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"zodiacArt86.complete && zodiacArt86.naturalWidth===540 && zodiacArt86.naturalHeight===61 && signs.length===12 && draw.toString().includes('zodiacFigure86(i,x,horY+97)')","inspirationSigns87.complete && inspirationSigns87.naturalWidth===216 && inspirationSigns87.naturalHeight===72 && signs.length===12 && draw.toString().includes('inspirationCard87(i,x,horY,h[i])')")
+s=replace(s,"draw.toString().includes('horoscopeIcon((h[i]') && draw.toString().includes('horY+373') && draw.toString().includes('1556,305,cyan')","draw.toString().includes('inspirationForDate87') && draw.toString().includes('horY+373') && draw.toString().includes('1556,305,cyan')")
+s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
+      '36 inspiration artworks decoded': "inspirationScenes87.complete && inspirationScenes87.naturalWidth===216 && inspirationScenes87.naturalHeight===150 && inspiration87.length===36 && new Set(inspiration87).size===36",
+      'inspiration same day stable, all signs distinct, 36 day rotation': "(()=>{let d=i=>new Date(Date.UTC(2026,11,23+i)).toISOString().slice(0,10),a=Array.from({length:36},(_,i)=>inspirationForDate87(d(i)));return a.every(v=>v.length===12&&new Set(v).size===12&&v.every(x=>Number.isInteger(x)&&x>=0&&x<36))&&new Set(a.slice(0,3).flat()).size===36&&Array.from({length:12},(_,i)=>new Set(a.map(v=>v[i])).size===36).every(Boolean)&&JSON.stringify(a[0])===JSON.stringify(inspirationForDate87(d(0)))})()",
+      'inspiration text font and independent fit': "inspirationFont87(18).includes('italic 700 18px')&&inspirationFont87(18).includes('Playfair Display')&&inspiration87.every(v=>{let m=inspirationFit87(v,110,53,20,14);return m.lines.join(' ')===v&&m.size>=14&&m.height<=53&&m.wide<=110})",
+      'inspiration card coordinates within fixed height': "inspirationCard87.toString().includes('y+242,110,53')&&inspirationCard87.toString().includes('y+183,104,58')&&draw.toString().includes('1556,305,cyan')"
+    })
+    for name,expr in tests.items():""")
+p.write_text(s,encoding='utf-8')
+print('Approved horoscope: sculptural signs, 36 original paired miniatures, Playfair Display Bold Italic, fixed 305px.')
