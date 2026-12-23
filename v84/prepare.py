@@ -1216,3 +1216,40 @@ s=replace(s,"    for name,expr in tests.items():",r"""    tests.update({
     for name,expr in tests.items():""")
 p.write_text(s,encoding='utf-8')
 print('Approved horoscope: sculptural signs, 36 original paired miniatures, Playfair Display Bold Italic, fixed 305px.')
+
+
+# Distinguish build health from confirmed outage data. Keep verification gates unchanged.
+p=base/'lapka.py'
+s=p.read_text(encoding='utf-8')
+s+='''
+SAFE_FAILURES=frozenset(('emergency or unknown mode','incomplete or duplicate queues','interval duration mismatch','intervals do not match hourly slots','invalid or overlapping intervals','invalid slots','invalid time','missing GitHub secret','mode conflict','operator not confirmed','queue duration mismatch','schedule date mismatch','source update time not confirmed','unexpected operator'))
+def safe_failure(e):
+    return str(e) if type(e) is ValueError and str(e) in SAFE_FAILURES else type(e).__name__
+'''
+p.write_text(s,encoding='utf-8')
+for filename,old,new in [
+    ('check_update.py',"print('POWER CHECK UNAVAILABLE:',type(e).__name__)","print('POWER CHECK UNAVAILABLE:',safe_failure(e))"),
+    ('render.py',"print('Lapka unavailable or rejected:',type(e).__name__)","print('Lapka unavailable or rejected:',safe_failure(e))")
+]:
+    p=base/filename
+    s=p.read_text(encoding='utf-8')
+    s=replace(s,'from lapka import fetch','from lapka import fetch,safe_failure')
+    s=replace(s,old,new)
+    if filename=='render.py':
+        s=replace(s,"str(e) if isinstance(e,ValueError) and type(e) is ValueError else type(e).__name__","safe_failure(e)")
+    p.write_text(s,encoding='utf-8')
+p=base/'health.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"'checkedAt':now.isoformat()","'powerVerified':sys.argv[1]=='true' and meta.get('date')==now.date().isoformat() and meta.get('powerVerified') is True and meta.get('reviewOnly') is False,'checkedAt':now.isoformat()")
+p.write_text(s,encoding='utf-8')
+p=base/'test_lapka.py'
+s=p.read_text(encoding='utf-8')
+s+='''
+from lapka import safe_failure,SAFE_FAILURES
+assert all(safe_failure(ValueError(x))==x for x in SAFE_FAILURES)
+assert safe_failure(ValueError('secret unexpected'))=='ValueError'
+assert safe_failure(KeyError('secret unexpected'))=='KeyError'
+print('PASS safe outage diagnostic')
+'''
+p.write_text(s,encoding='utf-8')
+print('Power diagnostics added; source validation and viewer gates unchanged.')
