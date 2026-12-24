@@ -1253,3 +1253,7 @@ print('PASS safe outage diagnostic')
 '''
 p.write_text(s,encoding='utf-8')
 print('Power diagnostics added; source validation and viewer gates unchanged.')
+
+# Approved 24 December 2026 editorial design; no change to data sourcing or gates.
+from editorial88.prepare import apply_editorial88
+apply_editorial88(base)
