@@ -99,7 +99,7 @@ function draw(showWatermark=true){
  });
  let kst=kpStyle85(val('kp')),kv=kst.valid?val('kp'):'—';c.save();c.font='700 56px Montserrat, Arial';let kw=c.measureText('Kp ').width,vw=c.measureText(kv).width,total=kw+vw,kx=mx+mw/2-total/2;c.restore();font('Kp',kx,statsY+108,56,soft,'left',700);font(kv,kx+kw,statsY+108,56,kst.color,'left',700,mw-kw-20);
  font(kst.label,mx+mw/2,statsY+159,30,kst.color,'center',700,mw-25);kpMeter(kst.valid?kv:'',mx+43,statsY+185,mw-86);
- font('Макс. Kp за даними NOAA',mx+mw/2,statsY+220,19,soft,'center',400,mw-18);
+ font(sourceDiagnostics.kp?.provider?.includes('UTC')?'Прогноз NOAA · UTC':'Макс. Kp за даними NOAA',mx+mw/2,statsY+220,19,soft,'center',400,mw-18);
  sunMark85(sx+27,statsY+95,gold,true);font('Схід',sx+47,statsY+95,23,soft);serif(out('sunrise'),sx+220,statsY+95,38,gold,'right',136);
  sunMark85(sx+27,statsY+144,soft,false);font('Захід',sx+47,statsY+144,23,soft);serif(out('sunset'),sx+220,statsY+144,38,ink,'right',136);
  font('Тривалість дня',sx+18,statsY+182,21,soft);font(duration(),sx+18,statsY+219,29,ink);

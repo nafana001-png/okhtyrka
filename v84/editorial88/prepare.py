@@ -20,7 +20,7 @@ def apply_editorial88(base):
     for ident,name in [('panorama88','panorama.webp'),('zodiac88','zodiac.webp'),('advice88','advice.webp')]:
         js+='const '+ident+'=new Image();'+ident+'.src='+json.dumps(data(name,'image/webp'))+';\n'
     js+='const editorialReady88=Promise.all([panorama88.decode(),zodiac88.decode(),advice88.decode(),document.fonts.load(\'400 42px Lobster\',\'Охтирка\'),document.fonts.load(\'700 40px Montserrat\',\'Охтирка\'),document.fonts.load(\'400 18px Montserrat\',\'Охтирка\'),document.fonts.load(\'italic 700 45px "Playfair Display"\',\'Охтирка\')]);\n'
-    js+=(assets/'header.js').read_text()+'\n'+(assets/'draw.js').read_text()+'\n'
+    js+=(assets/'noaa.js').read_text()+'\n'+(assets/'header.js').read_text()+'\n'+(assets/'draw.js').read_text()+'\n'
     start=s.index('function draw(showWatermark=true)')
     end=s.index('const weatherIds=',start)
     s=s[:start]+js+s[end:]
@@ -33,9 +33,15 @@ def apply_editorial88(base):
     # Native redraw when fonts and new assets are ready; original decoder remains.
     marker='now();loadCalendarAstro();draw();Promise.allSettled'
     assert s.count(marker)==1;s=s.replace(marker,'now();loadCalendarAstro();draw();editorialReady88.then(()=>draw()).catch(()=>{});Promise.allSettled')
+    old_kp="['kp','NOAA',async()=>({values:parseKp(await getJSON(endpoints.kp),date)})]"
+    assert s.count(old_kp)==1;s=s.replace(old_kp,"['kp','NOAA',async()=>loadKp88(date)]",1)
     p.write_text(s,encoding='utf-8')
     update_tests(base)
-    print('Editorial 8.8 layout prepared. Source and publication safeguards unchanged.')
+    for name in ('viewer.py','check_update.py','test_viewer.py','test_update.py'):
+        q=base/name
+        x=q.read_text(encoding='utf-8').replace("'8.5'","'8.8'").replace('"8.5"','"8.8"').replace('OkhtyrkaDaily/8.5','OkhtyrkaDaily/8.8')
+        q.write_text(x,encoding='utf-8')
+    print('Editorial 8.8 layout and official NOAA fallback prepared. Source verification and publication gates unchanged.')
 
 def update_tests(base):
     p=base/'test_preview.py';s=p.read_text(encoding='utf-8')
@@ -82,4 +88,9 @@ def update_tests(base):
       'show no unverified outage table': "draw.toString().includes('showPower=demo||verified')&&draw.toString().includes('ГРАФІК НЕ ПІДТВЕРДЖЕНО')",
     })
     for name,expr in tests.items():''')
+    # Browser integration and negative tests for the official text fallback.
+    checks=(assets_for_tests:=Path(__file__).resolve().parent/'test_noaa_inject.py').read_text(encoding='utf-8')
+    needle="    assert not errors,errors;print('PASS no browser errors');b.close()"
+    assert s.count(needle)==1
+    s=s.replace(needle,checks+'\n'+needle)
     p.write_text(s,encoding='utf-8')
