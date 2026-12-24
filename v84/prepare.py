@@ -1257,3 +1257,30 @@ print('Power diagnostics added; source validation and viewer gates unchanged.')
 # Approved 24 December 2026 editorial design + official NOAA 3-day text fallback; no weakened gates.
 from editorial88.prepare import apply_editorial88
 apply_editorial88(base)
+
+# Verified official operator news + Lapka + operator Telegram; no protected API.
+import shutil
+shutil.copytree(ROOT/'v84'/'power_sources',base/'power_sources',dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns('__pycache__'))
+for filename in ('check_update.py','render.py'):
+    p=base/filename
+    s=p.read_text(encoding='utf-8')
+    s=replace(s,'from lapka import fetch,safe_failure',
+        'from lapka import fetch as lapka_fetch,safe_failure\nfrom power_sources.live import fetch_multi\ndef fetch(): return fetch_multi(lapka_fetch)')
+    if filename=='render.py':
+        s=replace(s,"print('Lapka validated: 12/12')","print('Validated outage schedule: 12/12')")
+        s=replace(s,"print('Lapka unavailable or rejected:',safe_failure(e))","print('Power unavailable or rejected:',safe_failure(e))")
+        s=replace(s,"'retrievedAt':power['retrievedAt']","'retrievedAt':power['retrievedAt'],'channels':power.get('channels',[]),'sourceUrl':power.get('sourceUrl'),'postedAt':power.get('postedAt')")
+    else:
+        s=replace(s,"{k:data[k] for k in ('date','mode','rows','totalMinutes')}","{**{k:data[k] for k in ('date','mode','rows','totalMinutes')},'source':data.get('source')}")
+    p.write_text(s,encoding='utf-8')
+p=base/'index.html'
+s=p.read_text(encoding='utf-8')
+s=replace(s,'Лапка Світла / Сумиобленерго • ', 'Сумиобленерго • перевірка ')
+p.write_text(s,encoding='utf-8')
+p=base/'viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.isoformat())",
+    "'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.isoformat()),'powerSource':diagnostics.get('power',{}).get('source') if full else None,'powerChannels':diagnostics.get('power',{}).get('channels',[]) if full else [],'powerSourceUrl':diagnostics.get('power',{}).get('sourceUrl') if full else None,'powerPublishedAt':diagnostics.get('power',{}).get('postedAt') if full else None")
+p.write_text(s,encoding='utf-8')
+print('Power sources: official dated news, Lapka reserve, Telegram revision and emergency guard.')
