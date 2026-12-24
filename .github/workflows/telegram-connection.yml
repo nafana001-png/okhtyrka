@@ -1,0 +1,36 @@
+name: Okhtyrka Telegram connection
+on:
+  pull_request:
+    branches: [main]
+    paths: ['distribution/**', '.github/workflows/telegram-connection.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Check connection or send a private test. Never posts to groups.'
+        required: true
+        default: connection_check
+        type: choice
+        options:
+          - connection_check
+          - private_test
+          - release_check
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test publication safeguards (no messages)
+        run: python distribution/test_telegram.py
+      - name: Run selected check
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          TELEGRAM_MODE: ${{ inputs.mode }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_TEST_CODE: ${{ secrets.TELEGRAM_TEST_CODE }}
+        run: python distribution/telegram.py
