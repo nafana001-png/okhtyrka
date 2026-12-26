@@ -4,11 +4,15 @@ on:
   workflow_dispatch:
   push:
     branches: ['main']
-    paths: ['v84/header.png', 'v84/prepare.py', 'v84/power_sources/**', '.github/workflows/daily-banner-preview-v68.yml']
+    paths: ['v84/header.png', 'v84/prepare.py', 'v84/power_sources/**', 'v84/health_publish.py', '.github/workflows/daily-banner-preview-v68.yml']
   schedule:
     - cron: '0 6 * * *'
       timezone: 'Europe/Kyiv'
-    - cron: '7,22,37,52 * * * *'
+    # More retry opportunities during the morning rush, without top-of-hour contention.
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 5-11 * * *'
+      timezone: 'Europe/Kyiv'
+    - cron: '3,13,23,33,43,53 0-4,12-23 * * *'
+      timezone: 'Europe/Kyiv'
 
 permissions:
   contents: write
@@ -19,11 +23,14 @@ concurrency:
 
 jobs:
   daily:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         id: checkout
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -39,6 +46,9 @@ jobs:
 
       - name: Install official schedule image decoder
         run: python -m pip install Pillow==13.0.0
+
+      - name: Check health coalescing rules
+        run: python v84/health_publish.py --self-test
 
       - name: Check power and freshness
         id: check
@@ -100,6 +110,11 @@ jobs:
             python preview-v68/health.py "$ok"
           else
             python -c 'import json,datetime; from pathlib import Path; Path("review/health.json").write_text(json.dumps({"ok":False,"checkedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()}))'
+          fi
+          # Keep page build volume below the nominal limit in steady state.
+          # New generations and any negative/positive transition publish immediately.
+          if [ "$CHECK" = success ] && [ "$CHANGED" = false ] && [ "$(python v84/health_publish.py)" = keep ]; then
+            git restore --worktree -- review/health.json
           fi
           git add review/health.json
           if ! git diff --cached --quiet; then
