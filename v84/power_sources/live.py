@@ -12,6 +12,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from zoneinfo import ZoneInfo
 
 from .sumy_news import parse_news, parse_image, NEWS_URL, GROUPS
+from .widget import fetch as widget_fetch, SOURCE as WIDGET_SOURCE
 
 KYIV=ZoneInfo('Europe/Kyiv')
 TG_URL='https://t.me/s/SumyEnergo'
@@ -137,11 +138,15 @@ def signals(messages,now):
     """Recognise explicit dated plan revisions, and conservatively veto emergency notices."""
     target=now.strftime('%d-%m-%Y')
     target_dot=now.strftime('%d.%m.%Y')
+    months=('січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня')
     plans=[]; emergency=None; unknown_photos=[]
     for dt,mid,txt,photo in messages:
-        is_today=target in txt or target_dot in txt
+        # Explicit date only; month names without year are accepted only on today's/eve's post.
+        named=bool(re.search(r'(?<!\d)'+str(now.day)+r'\s+'+months[now.month-1]+r'\b',txt))
+        is_today=(target in txt or target_dot in txt or now.date().isoformat() in txt or
+                  (named and dt.date() in (now.date(),now.date()-timedelta(days=1))))
         explicit_plan=('графік' in txt and 'погодинн' in txt) or 'гпв' in txt
-        is_revision=any(x in txt for x in ('внесено зміни','графіки погодинних відключень','діятимуть графіки','оновлено графік'))
+        is_revision=any(x in txt for x in ('внесено зміни','графіки погодинних відключень','графік погодинних відключень','діятимуть графіки','оновлено графік','застосування гпв','діятимуть гпв'))
         if is_today and explicit_plan and is_revision:
             plans.append(dt)
         # Ignore generic explanatory notices; explicit active emergency is never overridden by a plan alone.
@@ -176,13 +181,44 @@ def normalize(p):
         masks[q]=tuple(mask)
     return masks
 
-def select(now, primary, reserve, telegram_messages, reserve_error=None):
+def select(now, primary, reserve, telegram_messages, reserve_error=None, widget=None):
     """An explicit emergency/mode error or contradictory confirmed rows always blocks publication."""
     if str(reserve_error)=='emergency or unknown mode':
         raise SourceRejected('emergency or unknown mode')
     plan,emergency,unknown=(signals(telegram_messages,now) if telegram_messages is not None else (None,None,[]))
     if emergency is True:
         raise SourceRejected('official emergency notice')
+    if widget is not None:
+        if widget.get('date')!=now.date().isoformat():
+            raise SourceRejected('widget date mismatch')
+        # A live webpage shows planned rows, not an independently dated release or emergency mode.
+        # Compare with every available independently validated table; don't average conflicting plans.
+        for other in (primary,reserve):
+            if other is not None and (other.get('date')!=widget['date'] or
+                    other['mode']!=widget['mode'] or normalize(other)!=normalize(widget)):
+                raise SourceRejected('online table and confirmed schedule disagree')
+        # Today is independently established by Lapka, a dated official image
+        # plus Telegram, or an explicit dated operator Telegram plan. No bare client clock.
+        if reserve is not None:
+            if plan is not None and primary is not None and plan>datetime.fromisoformat(primary['postedAt'])+timedelta(minutes=3):
+                raise SourceRejected('newer official Telegram revision')
+            if plan is not None and primary is None:
+                h,m=map(int,reserve['time'].split(':'))
+                checked=now.replace(hour=h,minute=m,second=59,microsecond=0)
+                if plan>checked+timedelta(minutes=3):
+                    raise SourceRejected('newer official Telegram revision')
+            channels=['operator-widget','lapka']+(['operator-news'] if primary is not None else [])+(['telegram'] if telegram_messages is not None else [])
+            return {**widget,'confirmed':True,'source':WIDGET_SOURCE+' + Лапка','channels':channels}
+        if plan is not None and telegram_messages is not None and not any(x>plan for x in unknown):
+            if primary is not None and plan>datetime.fromisoformat(primary['postedAt'])+timedelta(minutes=3):
+                raise SourceRejected('newer official Telegram revision')
+            # An all-empty UI alone is ambiguous (loading/error or no plan).
+            if widget['mode']=='none' and primary is None:
+                raise SourceRejected('empty online schedule not independently verified')
+            channels=['operator-widget','telegram']+(['operator-news'] if primary is not None else [])
+            return {**widget,'confirmed':True,'source':WIDGET_SOURCE+' + Telegram','channels':channels}
+        # No independent date/mode evidence: don't rely on the widget.
+        # Existing rules below may still corroborate the dated news/Lapka pair.
     if primary is not None and reserve is not None:
         if primary['mode']!=reserve['mode'] or normalize(primary)!=normalize(reserve):
             raise SourceRejected('official and Lapka schedules disagree')
@@ -208,10 +244,10 @@ def select(now, primary, reserve, telegram_messages, reserve_error=None):
 
 def fetch_multi(lapka_fetch, clock=lambda:datetime.now(KYIV)):
     started=clock()
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        futures=[pool.submit(official,started),pool.submit(lapka_fetch),pool.submit(telegram,started)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures=[pool.submit(official,started),pool.submit(lapka_fetch),pool.submit(telegram,started),pool.submit(widget_fetch,started)]
         values=[];errors=[]
-        for name,future in zip(('operator news','Lapka','operator Telegram'),futures):
+        for name,future in zip(('operator news','Lapka','operator Telegram','operator online table'),futures):
             try:
                 values.append(future.result());errors.append(None)
                 print(name+': checked')
@@ -221,11 +257,11 @@ def fetch_multi(lapka_fetch, clock=lambda:datetime.now(KYIV)):
     now=clock()
     if now.date()!=started.date():
         raise SourceRejected('schedule date mismatch')
-    primary,reserve,messages=values
+    primary,reserve,messages,widget=values
     if reserve is not None and reserve.get('date')!=now.date().isoformat():
         raise SourceRejected('schedule date mismatch')
     try:
-        selected=select(now,primary,reserve,messages,errors[1])
+        selected=select(now,primary,reserve,messages,errors[1],widget)
     except SourceRejected as exc:
         # All SourceRejected messages from select/normalize are static diagnostics.
         print('Power withheld:',str(exc))

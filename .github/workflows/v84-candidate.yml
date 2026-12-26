@@ -31,8 +31,15 @@ jobs:
           python preview-v68/test_preview.py
           python preview-v68/test_lapka.py
           PYTHONPATH=preview-v68 python -m power_sources.test_live
+          PYTHONPATH=preview-v68 python -m power_sources.test_widget
           python preview-v68/test_update.py
           python preview-v68/test_viewer.py
+      - name: Verify public online schedule against live sources (no publication)
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/development/v8.4') || (github.event_name == 'pull_request' && github.head_ref == 'fix/online-schedule-20261227' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
+        run: |
+          PYTHONPATH=preview-v68 python -m power_sources.probe
       - name: Save candidate demo
         if: always()
         uses: actions/upload-artifact@v4
