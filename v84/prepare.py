@@ -1284,3 +1284,21 @@ s=replace(s,"'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.i
     "'powerCheckedAt':diagnostics.get('power',{}).get('retrievedAt',dt.isoformat()),'powerSource':diagnostics.get('power',{}).get('source') if full else None,'powerChannels':diagnostics.get('power',{}).get('channels',[]) if full else [],'powerSourceUrl':diagnostics.get('power',{}).get('sourceUrl') if full else None,'powerPublishedAt':diagnostics.get('power',{}).get('postedAt') if full else None")
 p.write_text(s,encoding='utf-8')
 print('Power sources: official dated news, Lapka reserve, Telegram revision and emergency guard.')
+
+# Keep viewer metadata, health and PNG on the same published Pages snapshot.
+# Raw GitHub has an independent CDN cache and can lag behind the deployed site.
+p=base/'site'/'review.html'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"const base='https://raw.githubusercontent.com/nafana001-png/okhtyrka/main/review/';","const base=new URL('review/',location.href).href;")
+p.write_text(s,encoding='utf-8')
+p=base/'test_viewer.py'
+s=p.read_text(encoding='utf-8')
+s=replace(s,"if __name__=='__main__': unittest.main()",'''    def test_same_origin_snapshot(self):
+        from urllib.parse import urljoin
+        template=(Path(__file__).parent/'site'/'review.html').read_text(encoding='utf-8')
+        self.assertIn("const base=new URL('review/',location.href).href;",template)
+        self.assertNotIn("const base='https://raw.githubusercontent.com",template)
+        self.assertEqual(urljoin('https://example.test/okhtyrka/review.html','review/'),'https://example.test/okhtyrka/review/')
+if __name__=='__main__': unittest.main()''')
+p.write_text(s,encoding='utf-8')
+print('Viewer fetches published Pages snapshot from same origin.')
