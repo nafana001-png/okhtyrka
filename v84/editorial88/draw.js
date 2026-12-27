@@ -42,7 +42,7 @@ function draw(showWatermark=true){
  drawHeader88();
  // Electricity: row grouping 1.x, 2.x ... all paired, old archive only in mock.
  rounded(X,first,W,powerH,14,panelBG);
- if(showPower&&showWatermark!==false&&seal.naturalWidth){c.save();rect(X,first,W,powerH,14);c.clip();const d=Math.min(powerH*1.35,W*.43);c.globalAlpha=.025;c.drawImage(seal,800-d/2,first+(powerH-d)/2,d,d);c.restore()}
+ if(showPower&&showWatermark!==false&&seal.naturalWidth){c.save();rect(X,first,W,powerH,14);c.clip();const d=Math.min(powerH*1.35,W*.43);c.globalAlpha=.04;c.drawImage(seal,800-d/2,first+(powerH-d)/2,d,d);c.restore()}
  title('Відключення світла',X+17,first+31,W-34,gold,8);
  if(showPower){
   font('ПЛАНОВІ ГОДИНИ БЕЗ СВІТЛА',X+40,first+66,21,soft);
