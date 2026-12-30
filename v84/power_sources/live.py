@@ -139,7 +139,7 @@ def signals(messages,now):
     target=now.strftime('%d-%m-%Y')
     target_dot=now.strftime('%d.%m.%Y')
     months=('січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня')
-    plans=[]; emergency=None; unknown_photos=[]
+    plans=[]; emergency=None; emergency_dt=None; emergency_carry=False; rollover_plans=[]; unknown_photos=[]
     for dt,mid,txt,photo in messages:
         # Explicit date only; month names without year are accepted only on today's/eve's post.
         named=bool(re.search(r'(?<!\d)'+str(now.day)+r'\s+'+months[now.month-1]+r'\b',txt))
@@ -149,16 +149,34 @@ def signals(messages,now):
         is_revision=any(x in txt for x in ('внесено зміни','графіки погодинних відключень','графік погодинних відключень','діятимуть графіки','оновлено графік','застосування гпв','діятимуть гпв'))
         if is_today and explicit_plan and is_revision:
             plans.append(dt)
+            # A new day's explicitly announced normal plan is evidence for that day,
+            # not an implicit cancellation of emergency notices posted today.
+            if dt.date()==now.date()-timedelta(days=1) and 'завтра' in txt and 'діятимуть графіки погодинних відключень' in txt:
+                rollover_plans.append(dt)
         # Ignore generic explanatory notices; explicit active emergency is never overridden by a plan alone.
         if 'аварійн' in txt or re.search(r'\b(?:сгав|гав)\b',txt):
             cancel=bool(re.search(r'(?:скасован\w*|припинен\w*|відмінено)\s+(?:дію\s+)?(?:графік\w*\s+)?(?:аварійн\w*|с?гав\b)|(?:с?гав\b|графік\w* аварійн\w* відключен\w*)\s+(?:скасован\w*|припинен\w*|відмінено)',txt))
             active=any(x in txt for x in ('введен','запроваджен','застосован','застосовуються','діють','застосовуватимуть'))
             if active:
                 emergency=True
+                emergency_dt=dt
+                # Cross-midnight applicability or ongoing status remains uncertain; do not expire it.
+                emergency_carry=(emergency_carry or is_today or any(x in txt for x in ('завтра','наступн','до скасуван','до відмін','до окрем','до подальш','до наступ','продовж','залишаються','залишатимуть','цілодобов','невизначен','безстроков','на невизначен')) or bool(re.search(r'\bдо\s+\d{1,2}[.:]\d{2}',txt)))
             elif cancel:
                 emergency=False
-        if dt.date()==now.date() and photo and not txt:
+                emergency_dt=None
+                emergency_carry=False
+        if dt.date() in (now.date(),now.date()-timedelta(days=1)) and photo and not txt:
             unknown_photos.append(dt)
+    # The channel is scanned for 30h to find tomorrow's dated plan. A normal
+    # next-day notice posted *after* a prior-day, non-continuing emergency
+    # announcement scopes that old event to the preceding edition only.
+    # Never override today's notice, ongoing/explicit cross-day notices,
+    # a later undated/photo revision, or Lapka's independent emergency veto.
+    if (emergency is True and emergency_dt is not None and not emergency_carry
+            and emergency_dt.date()==now.date()-timedelta(days=1)
+            and any(p>emergency_dt for p in rollover_plans)):
+        emergency='prior-day'
     return (max(plans) if plans else None),emergency,unknown_photos
 
 def normalize(p):
@@ -188,6 +206,12 @@ def select(now, primary, reserve, telegram_messages, reserve_error=None, widget=
     plan,emergency,unknown=(signals(telegram_messages,now) if telegram_messages is not None else (None,None,[]))
     if emergency is True:
         raise SourceRejected('official emergency notice')
+    if emergency=='prior-day':
+        # Require independent confirmation before disregarding a preceding-day
+        # emergency: a validated normal Lapka response, or both the dated
+        # operator publication and its live online rows (compared below).
+        if plan is None or any(x>plan for x in unknown) or (reserve is None and (primary is None or widget is None)):
+            raise SourceRejected('prior-day emergency not corroborated by current sources')
     if widget is not None:
         if widget.get('date')!=now.date().isoformat():
             raise SourceRejected('widget date mismatch')
