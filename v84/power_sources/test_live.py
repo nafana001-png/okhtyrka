@@ -62,3 +62,35 @@ with patch('power_sources.live.parse_news',return_value=([old,new],NOW.date()-ti
     except ValueError:pass
     else:raise AssertionError('wrong date should be refused')
 print('PASS official precedence, reserve, emergency, unknown revision, 12-row consistency, date and Telegram checks')
+
+# Midnight regression (29 Dec emergency vs 30 Dec explicitly announced GPV).
+today=datetime(2026,12,30,5,19,tzinfo=KYIV)
+yesterday=today-timedelta(days=1)
+em_time=yesterday.replace(hour=10,minute=17)
+plan_time=yesterday.replace(hour=21,minute=45)
+old_em='за командою з нек "укренерго" о 10:15 на сумщині введені графіки аварійних відключень для 1-5 черг споживачів. при гав немає визначеного часу відновлення розподілу електроенергії.'
+tomorrow='завтра, 30-12-2026, діятимуть графіки погодинних відключень відповідно до обсягів, доведених командою з нек "укренерго".'
+msgs=[(em_time,4246,old_em,False),(plan_time,4261,tomorrow,True)]
+p={**primary,'date':today.date().isoformat(),'postedAt':plan_time.isoformat()}
+w={**p,'source':WIDGET_SOURCE,'confirmed':False,'sourceUrl':'https://www.soe.com.ua/consumers/shutdowns?tab=hourly-schedules'}
+r={**p,'source':'Lapka','time':'05:00'}
+assert signals(msgs,today)[1]=='prior-day'
+assert select(today,p,None,msgs,widget=w)['channels']==['operator-widget','telegram','operator-news']
+assert select(today,p,r,msgs,widget=w)['channels']==['operator-widget','lapka','operator-news','telegram']
+refuse(lambda:select(today,p,None,msgs))  # dated plan alone is insufficient
+refuse(lambda:select(today,None,None,msgs,widget=w))  # no independent dated table
+refuse(lambda:select(today,p,None,msgs,ValueError('emergency or unknown mode'),w))
+refuse(lambda:select(today,p,None,[(em_time,4246,old_em,False)],widget=w))
+refuse(lambda:select(today,p,None,msgs+[(today.replace(hour=4),4262,old_em,False)],widget=w))
+refuse(lambda:select(today,p,None,[(em_time,4246,old_em+' діють до окремого розпорядження',False),msgs[1]],widget=w))
+refuse(lambda:select(today,p,None,[(em_time,4246,old_em+' на 30-12-2026',False),msgs[1]],widget=w))
+refuse(lambda:select(today,p,None,msgs+[(yesterday.replace(hour=22),4262,old_em,False)],widget=w))
+refuse(lambda:select(today,p,None,msgs+[(yesterday.replace(hour=22),4262,'',True)],widget=w))
+stale={**w,'date':yesterday.date().isoformat()}
+refuse(lambda:select(today,p,None,msgs,widget=stale))
+stale_primary={**p,'date':yesterday.date().isoformat()}
+refuse(lambda:select(today,stale_primary,None,msgs,widget=w))
+wrong=deepcopy(w);wrong['rows']['1.1']='12:00–14:00'
+refuse(lambda:select(today,p,None,msgs,widget=wrong))
+assert signals([(em_time,4246,old_em,False)],today)[1] is True
+print('PASS prior-day emergency rollover, independent current schedule proof, all current/continuing/emergency/conflict vetoes')
