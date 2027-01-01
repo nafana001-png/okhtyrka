@@ -40,6 +40,9 @@ jobs:
           LAPKA_API_KEY: ${{ secrets.LAPKA_API_KEY }}
         run: |
           PYTHONPATH=preview-v68 python -m power_sources.probe
+      - name: Verify independent current operator sources (no Lapka secret, no publication)
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/power-emergency-day-rollover-20261230' && github.event.pull_request.head.repo.full_name == github.repository
+        run: PYTHONPATH=preview-v68 python -m power_sources.probe
       - name: Save candidate demo
         if: always()
         uses: actions/upload-artifact@v4
